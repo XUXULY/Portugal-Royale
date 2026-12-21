@@ -160,6 +160,7 @@ dl{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0;text-align:left}d
 <div class="veu" id="veu" hidden><div class="cx" id="cx" role="dialog" aria-modal="true"></div></div>
 
 <script src="config.js"></script>
+<script src="assets/sprites/galo/layout.js"></script>
 <script>
 // ---------- Só na versão do site: grupos por código, sem contas. Faz o papel da sala e da tabela que o Claude dá ----------
 (() => {
@@ -839,7 +840,7 @@ const SP = {
   pipa(a) { const s = a.c / 4; L(-35, -24, 35, -24, '#8a5a33', 5, 4); S('M-28 -43Q-35 -24 -28 -5Q0 3 28 -5Q35 -24 28 -43Q0 -51 -28 -43Z', '#a8633a'); for (let i = 0; i < 4; i++) { const y = -24 + Math.sin(s + i * 1.57) * 18; if (Math.cos(s + i * 1.57) > 0) L(-29, y, 29, y, '#7d4526', 3, 0); } for (const x of [-18, 18]) S(`M${x - 4} -46Q${x * 1.15 - 4} -24 ${x - 4} -2H${x + 4}Q${x * 1.15 + 4} -24 ${x + 4} -46Z`, '#c9ccd6', 3); { const y = -24 + Math.sin(s + .78) * 16; O(0, y, 5, 4.4, '#7a1f3a', 3); } },
 };
 const A0 = { w: 0, k: 0, b: 0, c: .6, mv: 0 };
-function drawUnit(g, k, tm, x, y, s, a, face = 1) { c = g; g.save(); g.translate(x, y); g.scale(s / 100 * face, s / 100); g.lineJoin = g.lineCap = 'round'; SP[k](a, TC[tm]); g.restore(); }
+function drawUnit(g, k, tm, x, y, s, a, face = 1) { if(k==='galo'&&GaloSprites.ready(tm)){ GaloSprites.draw(g,tm,x,y,s/1.82,a.b?8:face<0?14:2,{clip:'idle',index:0});return; } c = g; g.save(); g.translate(x, y); g.scale(s / 100 * face, s / 100); g.lineJoin = g.lineCap = 'round'; SP[k](a, TC[tm]); g.restore(); }
 
 // Bonecos já sombreados guardados em memória: cada imagem é desenhada uma vez e depois só copiada
 // caixa de cada boneco [x, y, largura, altura], medida em todas as poses, para não copiar espaço vazio
@@ -858,7 +859,12 @@ function frame(k, tm, s, a, d, white) {
   CA.set(key, n); cpx += n.width * n.height; for (const [o, m] of CA) { if (cpx < 1.1e7) break; CA.delete(o); cpx -= m.width * m.height; m.width = 0; } return n;
 }
 // p: transformação do corpo inteiro (inclinar, esticar)
-function spr(g, k, tm, x, y, s, a, d, face = 1, p = null, white = 0) { const n = frame(k, tm, s, a, d, white), z = s / 100, CX = CXS[k]; g.save(); g.translate(x, y); if (p) { if (p.r) g.rotate(p.r * face); g.scale(face * p.sx, p.sy); } else if (face < 0) g.scale(-1, 1); g.drawImage(n, CX[0] * z, CX[1] * z, CX[2] * z, CX[3] * z); g.restore(); }
+function spr(g, k, tm, x, y, s, a, d, face = 1, p = null, white = 0) {
+  if(k==='galo'&&GaloSprites.ready(tm)){
+    const dir=a.b?8:face<0?14:2,pose=a.mv?GaloSprites.frame({mv:1,w:a.w}):{clip:'idle',index:0};
+    g.save();g.translate(x,y);if(p){if(p.r)g.rotate(p.r);g.scale(p.sx,p.sy);}
+    GaloSprites.draw(g,tm,0,0,s/1.535,dir,pose,white);g.restore();return;
+  } const n = frame(k, tm, s, a, d, white), z = s / 100, CX = CXS[k]; g.save(); g.translate(x, y); if (p) { if (p.r) g.rotate(p.r * face); g.scale(face * p.sx, p.sy); } else if (face < 0) g.scale(-1, 1); g.drawImage(n, CX[0] * z, CX[1] * z, CX[2] * z, CX[3] * z); g.restore(); }
 
 // ---------- Gestos: cada tropa ataca à sua maneira. b recuo (0-1), f golpe (0-1) ----------
 const TEMPO = { galo: .36, careto: .52, besteiro: .42, andorinha: .4, gaiteiro: .55, touro: .65, moura: .6, lobo: .42, padeira: .52, gigantone: .75, coca: .52, dama: .58, cabrito: .36, moinho: .3, torre: .35, castelo: .4 };
@@ -1216,9 +1222,21 @@ const MOD = {
     return p.fim();
   }, pose(j, s) {
     const q = Math.sin(s.mv ? s.w : s.c);
-    if (s.mv) { passo(j, s.w, 1); salta(j, s.w, .07); j.cab.position.z += Math.sin(s.w * 2) * .03; }
-    j.rabo.rotation.z = q * .1; j.cab.rotation.y = s.mv ? 0 : q * .3;
-    j.corpo.rotation.x = -.3 * s.b + .55 * s.f; j.cab.rotation.x = -.3 * s.b + .75 * s.f;
+    if (s.mv) {
+      // Marcha alternada: a pata em apoio mantém o contacto, a outra avança.
+      const stride=Math.sin(s.w), phase=Math.cos(s.w);
+      j.raiz.position.y=.018+.024*Math.abs(stride);
+      for(const [leg,sign] of [[j.pE,1],[j.pD,-1]]) {
+        const a=stride*sign*.64;
+        leg.rotation.x=a;
+        const sole=-.30*Math.cos(a)-.068*Math.sin(a);
+        leg.position.y=-sole-j.raiz.position.y/1.62+.092*Math.max(0,-phase*sign);
+      }
+      j.cab.position.z+=Math.sin(s.w*2)*.025;
+      j.corpo.rotation.z=stride*.045;
+    }
+    j.rabo.rotation.z=q*.075; j.cab.rotation.y=s.mv?0:q*.22;
+    j.corpo.rotation.x=-.3*s.b+.55*s.f; j.cab.rotation.x=-.3*s.b+.75*s.f;
   } },
   touro: { R: 1.35, H: 1.95, mk(T) {
     const p = new Peca(2.05), K = '#2c1d1c', K2 = '#46302c'; p.jt('corpo', 'raiz', 0, .44, 0).jt('cab', 'corpo', 0, .12, .34).jt('cauda', 'corpo', 0, .1, -.36); [['a', -.12, .22], ['b', .12, .22], ['c', -.12, -.24], ['d', .12, -.24]].forEach(([n, x, z]) => { p.jt(n, 'raiz', x, .38, z); p.add(n, 'pelo', K, G3.cap(z > 0 ? .07 : .078, .1), 0, -.06, 0); p.add(n, 'pelo', K, G3.cap(.044, .12), 0, -.22, 0); p.add(n, 'liso', '#15100f', G3.cil(.048, .058, .06, 12), 0, -.35, .006); });
@@ -1314,6 +1332,8 @@ function pose3(k, o) {
 let gasto = 0; // no máximo algumas fotografias novas por imagem; o resto usa a última pose conhecida
 const ULT = {};
 function spr3(g, k, tm, x, y, u, s, dir, d, p = null, white = 0, id = '') {
+  if(k==='galo'&&GaloSprites.ready(tm)&&!s.q){g.save();g.translate(x,y);if(p){if(p.r)g.rotate(p.r);g.scale(p.sx,p.sy);}
+    GaloSprites.draw(g,tm,0,0,u,(dir||0)*2,GaloSprites.frame({at:s.t,mv:s.mv,w:s.w,now:s.c/2.6}),white);g.restore();return;}
   const px = u * d, key = '3' + k + tm + '.' + dir + '.' + s.key + '|' + px.toFixed(1), uid = k + tm + id; let n; if (!CA.has(key) && gasto >= 3 && CA.has(ULT[uid])) n = CA.get(ULT[uid]); else { if (!CA.has(key)) gasto++; n = frame3(k, tm, s, dir, px); ULT[uid] = key; } 
   const [a, b, w, h] = n.b; g.save(); if (white) g.globalCompositeOperation = 'lighter'; g.translate(x, y); if (p) { if (p.r) g.rotate(p.r); g.scale(p.sx, p.sy); } g.drawImage(n, a * u, -b * u, w * u, h * u); g.restore();
 }
@@ -2363,7 +2383,7 @@ EV = (k, o, a, b) => {
   else if (k === 'hit') { hit(HX[a?.k] || 'bico', o.x, o.y, U[o.k]?.tw ? 1.5 : 1.15, U[o.k]?.air ? 1.5 : .75); if (a?.k && !FLY[a.k] && U[a.k]) pt(o.x, o.y + .2, .1, 2, DUST(), 1.4, .16, .28); if (R3.on && a?.k === 'padeira') fumo(o.x, o.y, .5, 3, PO('#fff6e4', '#ffffff'), 1, .3, .45); if (GOLPE[a?.k]) snd(GOLPE[a.k], { x: o.x, gap: .07, r: PESO[a.k] || 0 }); } else if (k === 'shoot') snd('s_' + a, { x: o.x, gap: .09, r: PESO[o.k] || 0, v: U[o.k].tw ? .75 : 1 });
   else if (k === 'spin') { ring(o.x, o.y, 1.9, '#f8dda1', .25); hit('pao', o.x + (o.fc || 1) * .9, o.y + .1, 1.7, .4); pt(o.x, o.y, .1, 6, DUST(), 2.4, .2, .35); quake(1.5); snd('a_pa', { x: o.x }); } else if (k === 'burst') { ring(o.x, o.y, a, COR[b], .3); hit(HX[b] || 'bico', o.x, o.y, a * 1.5, .5, .32); if (R3.on && b === 'fogo') { fumo(o.x, o.y, .3, 7, RAMPA.fogo, 1.5, a * .34, .55, 1); marca(o.x, o.y, a * .62, '#2a160c', 2.2); } else if (R3.on && b === 'feitico') fumo(o.x, o.y, .3, 5, RAMPA.roxo, 1.3, a * .26, .5, 1); else if (R3.on && b === 'pedra') fumo(o.x, o.y, .1, 5, DUST(), 1.4, a * .26, .5); pt(o.x, o.y, .4, 5, [COR[b], '#fff3c0'], 2.6, .16, .35); snd('b_' + b, { x: o.x, gap: .1 }); }
   else if (k === 'die') {
-    const [n, q0, f] = REST[o.k] || ['tufo', 2, ['#fff']], q = R3.on && n === 'chapeu' ? 0 : q0, z = U[o.k].air ? 1.3 : .7; if (!U[o.k].b) fx.push({ k: 'd', u: o.k, tm: o.tm, x: o.x, y: o.y, fc: o.fc || 1, dr: o.dr ?? (o.tm ? 0 : 4), b: o.dy < -.55, z: U[o.k].air ? .9 : 0, l: .6, m: .6 });
+    const [n, q0, f] = REST[o.k] || ['tufo', 2, ['#fff']], q = R3.on && n === 'chapeu' ? 0 : q0, z = U[o.k].air ? 1.3 : .7; if (!U[o.k].b) fx.push({ k: 'd', u: o.k, tm: o.tm, x: o.x, y: o.y, fc: o.fc || 1, dr: o.dr ?? (o.tm ? 0 : 4), gd:o.gd??GaloSprites.direction(o.dx,o.dy,null,o.tm), b: o.dy < -.55, z: U[o.k].air ? .9 : 0, l: .6, m: .6 });
     for (let i = 0; i < (CALM ? 1 : q) && fx.length < 220; i++) fx.push({ k: 'f', n, x: o.x, y: o.y, z, vx: (Math.random() - .5) * 3.4, vy: (Math.random() - .5) * 1.6, vz: 3 + Math.random() * 2.4, r: Math.random() * 6, vr: (Math.random() - .5) * 14, s: U[o.k].sz * (q < 2 ? .6 : .34), f: f[i % f.length] === 'T' ? TC[o.tm].m : f[i % f.length], l: .9, m: .9 });
     pt(o.x, o.y, .1, U[o.k].b ? 14 : 5, DUST(), 2, .3, .5); if (R3.on && !U[o.k].b) fumo(o.x, o.y, z * .6, 3 + U[o.k].sz, PO3, .9, .24 + U[o.k].sz * .06, .55); snd(U[o.k].chefe ? 'torre' : U[o.k].b || U[o.k].sz > 2.4 ? 'morreg' : 'morre', { x: o.x, gap: .07 });
   }
@@ -2451,7 +2471,7 @@ function draw(dt) {
   // tropas, torres e pipas, de trás para a frente
   const L2 = [...G.e, ...G.s.filter(s => s.k === 'pipa')].sort((a, b) => a.y - b.y), PO = new Map();
   for (const e of L2) {
-    const q = U[e.k]; if (!q || q.b) continue; if (Math.abs(e.dx) > .15) e.fc = e.dx < 0 ? -1 : 1; else if (!e.fc) e.fc = e.x < 9 ? 1 : -1;
+    const q = U[e.k]; if (!q || q.b) continue; if(e.k==='galo')e.gd=GaloSprites.direction(e.dx,e.dy,e.gd,e.tm); if (Math.abs(e.dx) > .15) e.fc = e.dx < 0 ? -1 : 1; else if (!e.fc) e.fc = e.x < 9 ? 1 : -1;
     if (R3.on) { e.dr = virar(e.dx, e.dy, e.dr); const o = pose3(e.k, { at: e.dep > 0 ? 9 : e.at, mv: e.mv && e.st <= 0, w: e.w, id: e.id, dir: e.dr }); PO.set(e, o); const x = X(e.x + e.dx * o.go), y = Y(e.y + e.dy * o.go); if (q.air) { g.globalAlpha = .34; g.drawImage(halo('#0a0618'), x + u * .5 - q.r * 1.5 * u, y - u * .35 - q.r * 1.1 * v, q.r * 3 * u, q.r * 2.2 * v); g.globalAlpha = 1; } { const z = q.r * 1.5; g.globalAlpha = q.air ? .5 : .78; g.drawImage(disco(e.tm ? '#f0302c' : '#1f78ff'), x - z * u, y - z * v, z * 2 * u, z * 2 * v); g.globalAlpha = 1; } continue; }
     const o = pose(e.k, { at: e.dep > 0 ? 9 : e.at, mv: e.mv && e.st <= 0, w: e.w, id: e.id, b: e.dy < -.55 && !['touro', 'galo', 'cabrito', 'andorinha', 'coca'].includes(e.k) }); PO.set(e, o);
     const r = q.r * (q.air ? .95 : 1.2) * (1 - Math.min(.35, o.up * .35)), x = X(e.x + e.dx * o.go), y = Y(e.y + e.dy * o.go); if (!q.air) { g.fillStyle = e.tm ? 'rgba(160,20,40,.55)' : 'rgba(20,70,190,.55)'; g.beginPath(); g.ellipse(x, y, q.r * 1.18 * u, q.r * v * .86, 0, 0, 7); g.fill(); } g.fillStyle = 'rgba(25,15,50,.34)'; g.beginPath(); g.ellipse(x + u * .12, y + u * .03, r * u, r * v * .62, 0, 0, 7); g.fill();
@@ -2468,7 +2488,13 @@ function draw(dt) {
       spr(g, e.k + 'G', e.tm, x + j, y - s * .64, s, { ...A0, k, b: !e.tm && !(t && t.y > e.y), zz: !e.on, key: 'g' + k }, d, t && t.x < e.x ? -1 : 1); spr(g, e.k, e.tm, x + j, y, s, a, d); if (e.fl > .04) { g.globalAlpha = .4; spr(g, e.k, e.tm, x + j, y, s, a, d, 1, null, 1); g.globalAlpha = 1; } continue;
     }
     let drop = 0; if (e.dep > 0) { const p = 1 - e.dep; drop = (1 - Math.min(1, p * 2.4)) * u * 5; g.globalAlpha = .55 + .45 * p; } else if (e.st > 0) g.globalAlpha = .8; const sx = e.st > 0 ? Math.sin(now * 60) * 1.5 : 0;
-    if (R3.on) {
+    // Usa a mesma sequência direcional pré-renderizada nos dois modos gráficos.
+    if(e.k==='galo'&&GaloSprites.ready(e.tm)){
+      const o=PO.get(e),px=X(e.x+e.dx*o.go)+sx,py=Y(e.y+e.dy*o.go)-drop;
+      const f=GaloSprites.frame({at:e.dep>0?9:e.at,mv:e.mv&&e.st<=0,w:e.w,now,id:e.id});
+      GaloSprites.draw(g,e.tm,px,py,u*ESCALA,e.gd,f);
+      if(e.fl>.04){g.globalAlpha*=.3;GaloSprites.draw(g,e.tm,px,py,u*ESCALA,e.gd,f,true);}
+    } else if (R3.on) {
       if (q.b) { const n = wrap(now * (e.tg ? 9 : 3.6), 12), s3 = { ...VAZIO, c: n / 12 * TAU, key: 'm' + n }; spr3(g, 'moinho', e.tm, x + sx, Y(e.y) - drop, u * .92, s3, 0, d); if (e.fl > .04) { g.globalAlpha *= .22; spr3(g, 'moinho', e.tm, x + sx, Y(e.y) - drop, u * .92, s3, 0, d, null, 1); } }
       else { const o = PO.get(e), px = X(e.x + e.dx * o.go) + sx, py = Y(e.y + e.dy * o.go) - drop - (q.air ? u * 1.05 : 0); if (e.dep > 0 && e.dep < .62) { const l = Math.sin(Math.min(1, (.62 - e.dep) / .62 * 2.2) * 3.14); o.p.sy *= 1 - .2 * l; o.p.sx *= 1 + .14 * l; } if (e.fl > 0) { const l = Math.min(1, e.fl * 9); o.p.sy *= 1 - .07 * l; o.p.sx *= 1 + .07 * l; } spr3(g, e.k, e.tm, px, py, u * ESCALA, o.a, o.dir, d, o.p, 0, e.id); if (e.fl > .05) { g.globalAlpha *= .34; spr3(g, e.k, e.tm, px, py, u * ESCALA, o.a, o.dir, d, o.p, 1, e.id); } }
     } else if (q.b) { const a = { ...A0, key: 'm' }, p = { r: 0, sx: 1, sy: 1 }; g.fillStyle = 'rgba(25,15,50,.3)'; g.beginPath(); g.ellipse(x + u * .3, y, q.r * 1.25 * u, q.r * v * .8, 0, 0, 7); g.fill(); spr(g, e.k, e.tm, x + sx, y - drop, s, a, d); if (e.fl > .04) { g.globalAlpha = .55; spr(g, e.k, e.tm, x, y - drop, s, a, d, 1, null, 1); g.globalAlpha = 1; } spr(g, 'velas', 0, x + sx, y - drop - s * .76, s, { ...A0, key: 'v' }, d, 1, { ...p, r: now * (e.tg ? 2.4 : 1) }); }
@@ -2476,7 +2502,7 @@ function draw(dt) {
     g.globalAlpha = 1; if (e.dep > 0) { g.strokeStyle = ESC; g.lineWidth = 6; g.beginPath(); g.arc(x, y - s * .5, u * .5, -1.57, -1.57 + 6.28 * (1 - e.dep)); g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = 3; g.stroke(); }
   }
   // tropas a cair
-  for (const f of fx) if (f.k === 'd') { const q = 1 - f.l / f.m, t = Math.min(1, q * 1.7), bo = t < .7 ? (t / .7) ** 2 : 1 - Math.sin((t - .7) / .3 * 3.14) * .12, s = U[f.u].sz * u, soft = ['moura', 'dama', 'gaiteiro'].includes(f.u), air = f.z * (1 - bo); g.globalAlpha = q > .7 ? (1 - q) / .3 : 1; if (R3.on) { const i = Math.min(5, Math.round(bo * 5)); spr3(g, f.u, f.tm, X(f.x), Y(f.y) - (f.z ? air * u * 1.15 : 0), u * ESCALA, { ...VAZIO, q: i / 5, key: 'd' + i }, f.dr, d, null, 0, 'd'); } else spr(g, f.u, f.tm, X(f.x), Y(f.y) - air * u, s, { ...A0, b: f.b && !FLY[f.u], key: 'i0', c: 0 }, d, f.fc, soft ? { r: -bo * .25, sx: 1 + bo * .12, sy: 1 - bo * .55 } : { r: -bo * 1.45, sx: 1, sy: 1 }); g.globalAlpha = 1; }
+  for (const f of fx) if (f.k === 'd') { const q = 1 - f.l / f.m, t = Math.min(1, q * 1.7), bo = t < .7 ? (t / .7) ** 2 : 1 - Math.sin((t - .7) / .3 * 3.14) * .12, s = U[f.u].sz * u, soft = ['moura', 'dama', 'gaiteiro'].includes(f.u), air = f.z * (1 - bo); g.globalAlpha = q > .7 ? (1 - q) / .3 : 1; if(f.u==='galo'&&GaloSprites.ready(f.tm)){g.save();g.translate(X(f.x),Y(f.y));g.rotate(-bo*1.35*(f.fc||1));GaloSprites.draw(g,f.tm,0,0,u*ESCALA,f.gd??(f.tm?0:8),{clip:'idle',index:0});g.restore();} else if (R3.on) { const i = Math.min(5, Math.round(bo * 5)); spr3(g, f.u, f.tm, X(f.x), Y(f.y) - (f.z ? air * u * 1.15 : 0), u * ESCALA, { ...VAZIO, q: i / 5, key: 'd' + i }, f.dr, d, null, 0, 'd'); } else spr(g, f.u, f.tm, X(f.x), Y(f.y) - air * u, s, { ...A0, b: f.b && !FLY[f.u], key: 'i0', c: 0 }, d, f.fc, soft ? { r: -bo * .25, sx: 1 + bo * .12, sy: 1 - bo * .55 } : { r: -bo * 1.45, sx: 1, sy: 1 }); g.globalAlpha = 1; }
   // projéteis
   for (const p of G.p) {
     const T = Math.hypot(p.tx - p.sx, p.ty - p.sy) || 1, q = clamp(Math.hypot(p.x - p.sx, p.y - p.sy) / T, 0, 1), z = p.z + ((p.tz ?? .6) - p.z) * q + Math.sin(q * 3.14) * T * (p.k === 'seta' ? .06 : .12), x = X(p.x), y = Y(p.y) - z * u * .8, r = Math.atan2((p.ty - p.y) * v, (p.tx - p.x) * u); c = g;
@@ -2743,6 +2769,14 @@ function loop(ts) {
   } else { now += dt; if (!CALM && !vista && $('cena').getBoundingClientRect().bottom > 0) hero(); }
 }
 menu();
+GaloSprites.load().then(ok=>{
+  if(!ok)return;
+  ART.galo=cardArt(CB.galo,240,312).toDataURL('image/jpeg',.9);
+  avEstilo();
+  if(scr==='home'&&!vista&&!swap){menu();hero(1);}
+  else if(scr==='home'&&vista==='cartas')ver(vista,1);
+  else if(scr==='bat')for(const p of P)p.key='';
+});
 const boot = d => { if (d?.G && d.scr === 'bat' && !d.G.over && (d.G.md === 'cpu' || d.G.md === 'duo')) { start(d.G); pause(); } else hero(1); requestAnimationFrame(loop); };
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ G, scr })); hot?.ready ? hot.ready(boot) : boot(hot?.data);
 net(); cloud();

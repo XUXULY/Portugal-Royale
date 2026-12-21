@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Galo de Barcelos | Portugal Royale</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#112536;color:#f8eed8;font:16px/1.45 system-ui,sans-serif}main{max-width:1160px;margin:auto;padding:24px}header{display:flex;align-items:center;justify-content:space-between;gap:16px}header img{width:min(230px,48vw);height:auto}a{color:#f7ce65;text-decoration:none;font-weight:650}h1{font-size:clamp(27px,5vw,41px);margin:24px 0 6px}p{color:#baccd7;margin:5px 0 16px}.workshop{display:grid;grid-template-columns: minmax(0,1.08fr) minmax(0,1fr);gap:20px}.stage,.controls{background:#1b3447;border:1px solid #456071;border-radius:20px;padding:22px}.stage{display:grid;place-items:center;position:relative;background:radial-gradient(ellipse at 50% 40%,#84999e,#354e5f 75%);min-height:320px}.stage canvas{width:min(100%,390px);height:auto}.stage .dir{position:absolute;bottom:15px;left:18px;background:#172e40b0;padding:6px 12px;border-radius:20px}label{display:block;color:#c4d4dd;font-weight:650;margin-bottom:8px}.group{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}button{border:1px solid #607c8a;border-radius:10px;background:#253f51;color:#f9eed9;padding:10px 15px;font-weight:700;font-size:14px;cursor:pointer}button[aria-pressed=true]{color:#1f2930;background:#ffca58;border-color:#ffe28e}button:focus-visible,input:focus-visible{outline:2px solid #ffd66b;outline-offset:3px}input[type=range]{width:100%;accent-color:#ffc958}.heading{display:flex;align-items:baseline;gap:12px;justify-content:space-between}h2{font-size:21px;margin:27px 0 13px}.grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px}.tile{display:flex;align-items:center;justify-content:center;flex-direction:column;padding:4px 2px;background:#294557;min-width:0}.tile canvas{width:100%;height:auto}.tile small{font-size:12px}.status{margin-top:12px;min-height:24px}.atlas{display:flex;gap:12px;flex-wrap:wrap;margin:15px 0 6px}footer{margin-top:22px;color:#a6bbc7;font-size:13px}@media(max-width:740px){main{padding:16px}.workshop{grid-template-columns:1fr}.stage{min-height:270px;max-height:360px}.stage canvas{max-height:320px;width:auto;max-width:100%}.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
+<script src="assets/sprites/galo/layout.js"></script>
+</head>
+<body><main>
+<header><img src="assets/brand/portugal-royale.png" alt="Portugal Royale"><a href="./">Voltar ao jogo</a></header>
+<h1>Galo de Barcelos</h1><p>Teste de animações e 16 direções do personagem.</p>
+<div class="workshop">
+  <div class="stage"><canvas id="preview" width="544" height="576" aria-label="Pré-visualização do Galo animado"></canvas><div class="dir" id="angle">45°</div></div>
+  <div class="controls">
+    <label>Animação</label><div class="group" id="clips"><button data-clip="walk" aria-pressed="true">Caminhar</button><button data-clip="idle" aria-pressed="false">Repouso</button><button data-clip="attack" aria-pressed="false">Bicada</button></div>
+    <label>Equipa</label><div class="group" id="teams"><button data-team="0" aria-pressed="true">Azul</button><button data-team="1" aria-pressed="false">Vermelha</button></div>
+    <label for="bearing">Direção <span id="bearingText">45°</span></label><input id="bearing" type="range" min="0" max="15" value="2" step="1">
+    <div class="group" style="margin-top:12px"><button id="rotate" aria-pressed="false">Rodar 360°</button><button id="pause" aria-pressed="false">Pausar</button></div>
+    <label for="speed">Velocidade da animação <span id="speedText">1×</span></label><input id="speed" type="range" min="0.25" max="2" step="0.25" value="1">
+    <p class="status" id="status" role="status">A carregar sprites…</p>
+  </div>
+</div>
+<div class="heading"><h2>As 16 direções</h2><span style="color:#baccd7">22,5° entre vistas</span></div>
+<div class="grid" id="tiles"></div>
+<h2>Folhas de sprites</h2><div class="atlas"><a href="assets/sprites/galo/azul.webp" download>Descarregar equipa azul (.webp)</a><a href="assets/sprites/galo/vermelho.webp" download>Descarregar equipa vermelha (.webp)</a></div>
+<footer>12 fotogramas de marcha, 4 de repouso e 8 de ataque por direção. Sprites a cores com fundo transparente.</footer>
+</main><script>
+const A=GaloSprites,$=id=>document.getElementById(id),grid=$('tiles'),tiles=[];
+let team=0,clip='walk',dir=2,auto=false,paused=false,speed=1,t=0,last=0;
+function selectDir(d){dir=d;auto=false;$('rotate').setAttribute('aria-pressed','false');$('bearing').value=dir;}
+for(let d=0;d<16;d++){const b=document.createElement('button');b.className='tile';b.setAttribute('aria-label','Direção '+(d*22.5)+' graus');const c=document.createElement('canvas');c.width=A.width;c.height=A.height;const l=document.createElement('small');l.textContent=(d*22.5).toLocaleString('pt-PT')+'°';b.append(c,l);b.onclick=()=>selectDir(d);grid.append(b);tiles.push([b,c]);}
+$('clips').onclick=e=>{if(!e.target.dataset.clip)return;clip=e.target.dataset.clip;t=0;for(const b of $('clips').children)b.setAttribute('aria-pressed',String(b.dataset.clip===clip));};
+$('teams').onclick=e=>{if(e.target.dataset.team==null)return;team=+e.target.dataset.team;for(const b of $('teams').children)b.setAttribute('aria-pressed',String(+b.dataset.team===team));};
+$('bearing').oninput=e=>selectDir(+e.target.value);$('speed').oninput=e=>{speed=+e.target.value;$('speedText').textContent=speed.toLocaleString('pt-PT')+'×';};
+$('rotate').onclick=()=>{auto=!auto;$('rotate').setAttribute('aria-pressed',String(auto));};
+$('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'Continuar':'Pausar';$('pause').setAttribute('aria-pressed',String(paused));};
+function paint(c,d,f){const g=c.getContext('2d'),z=c.width/A.width;g.clearRect(0,0,c.width,c.height);g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';const y=A.anchorY*z,x=A.anchorX*z;g.fillStyle='rgba(16,26,34,.24)';g.beginPath();g.ellipse(x,y+3*z,18*z,7*z,0,0,Math.PI*2);g.fill();A.draw(g,team,x,y,A.pixelsPerUnit*z,d,f);}
+function loop(ms){const dt=Math.min(.05,(ms-last)/1000||0);last=ms;if(!paused)t+=dt*speed;
+const count=A.clips[clip].count,period=clip==='walk'?.57:clip==='attack'?.9:2.4;
+const f={clip,index:clip==='attack'?Math.min(count-1,Math.floor(t%period/.36*count)):Math.floor(t/period*count)%count};if(clip==='attack'&&t%period>.36)f.index=0;
+const d=auto?Math.floor(t/.17)%16:dir;
+paint($('preview'),d,f);for(let i=0;i<16;i++){paint(tiles[i][1],i,f);tiles[i][0].setAttribute('aria-pressed',String(i===d));}
+const a=(d*22.5).toLocaleString('pt-PT')+'°';$('angle').textContent=a;$('bearingText').textContent=a;$('bearing').value=d;
+requestAnimationFrame(loop);}
+A.load().then(ok=>{ $('status').textContent=ok?'Sprites carregados. Escolhe uma direção para testar.':'Não foi possível carregar as folhas de sprites.';if(ok)requestAnimationFrame(loop);});
+</script></body></html>
