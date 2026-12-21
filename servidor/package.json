@@ -1,0 +1,10 @@
+{
+  "name": "ponte-brava-salas",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Salas para jogar Ponte Brava com amigos",
+  "main": "index.js",
+  "scripts": { "start": "node index.js" },
+  "engines": { "node": ">=20" },
+  "dependencies": { "ws": "^8.18.0" }
+}
