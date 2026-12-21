@@ -6,7 +6,7 @@ Direção visual proposta: personagens 3D cartoon estilizados, com volumes expre
 
 | Unidade | ID | Estado |
 |---|---|---|
-| Galo de Barcelos | galo | Implementado (3D e 2D); a aguardar aprovação visual |
+| Galo de Barcelos | galo | Revisão 5 Godot (3D articulado e carta); a aguardar aprovação visual |
 | Caretos | careto | Por recriar |
 | Besteiros | besteiro | Por recriar |
 | Andorinhas | andorinha | Por recriar |
@@ -64,3 +64,14 @@ As estatísticas, custos e funções originais de cada unidade ficam preservados
 O projeto nativo está em [godot/](../godot/). O Galo é importado como GLB, com os mesmos grupos articulados da escultura e material da fita alterado em tempo real. A orientação é contínua, sem limitar os movimentos a direções predefinidas.
 
 A primeira etapa contém uma arena 3D de testes, combate de Galos, torres, energia e adversário local, além do laboratório do personagem. A campanha, cartas restantes, progressão e multijogador ainda pertencem à versão web e serão migrados em etapas.
+
+
+### Revisão 5 — Galo vivo, Godot 4.8
+
+A ilustração da carta define a identidade visual: crista volumosa, olhar decidido, bico e patas dourados, coração e flores, brilho de porcelana no corpo, fita de tecido. O brilho é apenas um acabamento de superfície. A pose é tridimensional e contínua: olhos/pupilas, pálpebras (piscar), sobrancelhas, bico inferior, barbela, crista, asas, pescoço/cabeça, cauda, patas, tornozelos e pontas da fita são animados separadamente. Há também respiração e movimento secundário no corpo. As regras e valores de combate mantêm-se.
+
+| Ilustração | Modelo 3D |
+|---|---|
+| ![Arte da carta](../godot/assets/galo-card.png) | ![Vista renderizada do modelo](previews/galo-portrait.jpg) |
+
+Outras vistas renderizadas do mesmo modelo: [frente](previews/galo-front.jpg), [costas](previews/galo-back.jpg), [piscar](previews/galo-blink.jpg) e [bicada](previews/galo-peck.jpg). Estas são renderizações de Blender; não são capturas da arena em Godot. Ver também `godot/README.md` para testes e regeneração. A versão Web anterior mantém as folhas de sprites da revisão 4.

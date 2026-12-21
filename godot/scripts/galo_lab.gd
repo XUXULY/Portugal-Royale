@@ -20,7 +20,7 @@ func _ready() -> void:
 	camera = Camera3D.new()
 	add_child(camera)
 	camera.position = Vector3(4.0,3.0,6.2)
-	camera.look_at(Vector3(0,0.95,0))
+	camera.look_at(Vector3(0,1.0,0))
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	camera.size = 3.9
 	camera.current = true
@@ -67,6 +67,7 @@ func _process(delta: float) -> void:
 		return
 	if not paused:
 		elapsed+=delta*speed
+		galo.advance_expression(delta*speed)
 		if rotating:galo.rotation.y+=delta*0.7
 		if animation=="walk":galo.pose("walk",elapsed*TAU/0.57)
 		elif animation=="idle":galo.pose("idle",elapsed*TAU/2.4)

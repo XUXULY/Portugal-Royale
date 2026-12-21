@@ -2,7 +2,7 @@ class_name GaloVisual
 extends Node3D
 ## Runtime rig: every pose is evaluated continuously, no sprites or angular steps.
 const MODEL = preload("res://assets/galo.glb")
-const BLUE = Color("#2789f4")
+const BLUE = Color("#176bdf")
 const RED = Color("#ef3648")
 var team: int = 0
 var model: Node3D
@@ -13,6 +13,17 @@ var tail: Node3D
 var left_leg: Node3D
 var right_leg: Node3D
 var ribbon: MeshInstance3D
+var ribbon_ends: Array[Node3D] = []
+var ribbon_meshes: Array[MeshInstance3D] = []
+var wings: Array[Node3D] = []
+var feet: Array[Node3D] = []
+var eyes: Array[Node3D] = []
+var lids: Array[Node3D] = []
+var brows: Array[Node3D] = []
+var jaw: Node3D
+var wattles: Node3D
+var comb: Node3D
+var expression_clock := 0.0
 var phase: float = 0.0
 var idle_phase: float = 0.0
 var clip: String = "idle"
@@ -28,7 +39,22 @@ func _ready() -> void:
 	left_leg = model.find_child("LeftLeg", true, false) as Node3D
 	right_leg = model.find_child("RightLeg", true, false) as Node3D
 	ribbon = model.find_child("TeamRibbon", true, false) as MeshInstance3D
-	assert(rig and body and head and tail and left_leg and right_leg and ribbon, "Galo: missing rig joint")
+	jaw = model.find_child("Jaw", true, false) as Node3D
+	wattles = model.find_child("Wattles", true, false) as Node3D
+	comb = model.find_child("Comb", true, false) as Node3D
+	for side in ["Left", "Right"]:
+		wings.append(model.find_child(side+"Wing", true, false) as Node3D)
+		feet.append(model.find_child(side+"Foot", true, false) as Node3D)
+		eyes.append(model.find_child(side+"Eye", true, false) as Node3D)
+		lids.append(model.find_child(side+"Lid", true, false) as Node3D)
+		brows.append(model.find_child(side+"Brow", true, false) as Node3D)
+		var ribbon_end := model.find_child("Ribbon"+side, true, false) as Node3D
+		ribbon_ends.append(ribbon_end)
+		ribbon_meshes.append(ribbon_end.find_child("Ribbon"+side+"Cloth", true, false) as MeshInstance3D)
+	ribbon_meshes.append(ribbon)
+	assert(rig and body and head and tail and left_leg and right_leg and ribbon and jaw and wattles and comb, "Galo: missing rig joint")
+	for joint in wings+feet+eyes+lids+brows+ribbon_ends:
+		assert(joint != null, "Galo: missing facial/body articulation")
 	set_team(team)
 	pose("idle", 0.0)
 
@@ -38,10 +64,11 @@ func set_team(value: int) -> void:
 		return
 	var m := StandardMaterial3D.new()
 	m.albedo_color = BLUE if team == 0 else RED
-	m.roughness = 0.50
+	m.roughness = 0.53
 	m.metallic = 0.0
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	ribbon.material_override = m
+	for cloth_mesh in ribbon_meshes:
+		cloth_mesh.material_override = m
 
 func face_direction(v: Vector3, delta: float, snap: bool = false) -> void:
 	if Vector2(v.x, v.z).length() < 0.001:
@@ -50,6 +77,7 @@ func face_direction(v: Vector3, delta: float, snap: bool = false) -> void:
 	rotation.y = yaw if snap else lerp_angle(rotation.y, yaw, minf(delta * 14.0, 1.0))
 
 func animate(delta: float, moving: bool, attack_time: float = 10.0, walk_speed: float = 1.0) -> void:
+	advance_expression(delta)
 	phase = fposmod(phase + delta * TAU / 0.57 * walk_speed, TAU)
 	idle_phase = fposmod(idle_phase + delta * TAU / 2.4, TAU)
 	if attack_time < 0.36:
@@ -58,6 +86,9 @@ func animate(delta: float, moving: bool, attack_time: float = 10.0, walk_speed: 
 		pose("walk", phase)
 	else:
 		pose("idle", idle_phase)
+
+func advance_expression(delta: float) -> void:
+	expression_clock += delta
 
 func pose(state: String, t: float) -> void:
 	if not is_instance_valid(rig):
@@ -82,17 +113,38 @@ func pose(state: String, t: float) -> void:
 	var stride := sin(w) if walk else 0.0
 	var bounce := 0.018 + 0.024 * absf(stride) if walk else 0.0
 	rig.position.y = bounce / 1.62
+	var breath := sin(expression_clock*2.7)
 	body.rotation = Vector3(0.3 * b - 0.55 * f, 0, stride * 0.045)
-	head.position = Vector3(0, 0.20, -0.13 - (sin(w * 2.0) * 0.025 if walk else 0.0))
-	head.rotation = Vector3(0.3 * b - 0.75 * f, -sin(w) * 0.22 if idle else 0.0, 0)
-	tail.rotation = Vector3(0, 0, sin(w) * 0.075)
+	body.scale = Vector3(1.0+0.009*breath,1.0+0.014*breath,1.0+0.008*breath)
+	head.position = Vector3(0, 0.195+0.006*breath, -0.15 - (sin(w * 2.0) * 0.025 if walk else 0.0))
+	head.rotation = Vector3(0.3 * b - 0.75 * f + (0.035*sin(w*2.0) if walk else 0.025*breath), -sin(w) * 0.22 if idle else 0.0, -0.026*sin(w))
+	tail.rotation = Vector3(-0.09*b+0.16*f+0.025*sin(w*2.0+0.4), 0.04*sin(w), sin(w) * 0.09)
+	# Live facial animation, breathing and secondary motion. Eye rotation is
+	# independent of the skull and of the separately modelled eyelids.
+	var blink_t := fposmod(expression_clock, 3.65)
+	var blink := 0.0
+	if blink_t > 3.38:
+		blink=sin(clampf((blink_t-3.38)/0.24,0.0,1.0)*PI)
+	var gaze := sin(expression_clock*1.35)*0.10
+	jaw.rotation.x = -0.40*f - 0.17*b
+	wattles.rotation = Vector3(0.11*sin(w*2.0-0.7)+0.30*f-0.12*b, 0, 0.04*sin(w))
+	comb.rotation = Vector3(0.045*sin(w*2.0-0.5)-0.07*f, 0, 0.05*sin(w))
+	for i in range(2):
+		var direction := -1.0 if i==0 else 1.0
+		eyes[i].rotation = Vector3(-0.06*breath+0.10*f, gaze+direction*(0.30+0.10*f),0)
+		lids[i].rotation.x = -0.19 - 1.25*blink - 0.15*f
+		brows[i].rotation.z = direction*(0.075*b+0.09*f-0.03*breath)
+		wings[i].rotation = Vector3(0.03*sin(w+direction*0.5), 0.02*stride*direction, direction*(0.017*breath+0.055*absf(stride)+0.12*f))
+		ribbon_ends[i].rotation = Vector3(0.13*sin(w*2.0+direction*0.7)+0.24*f,0.06*sin(w),direction*(0.06*sin(w+0.2)+0.06*f))
 	for i in range(2):
 		var leg: Node3D = left_leg if i == 0 else right_leg
 		var signum := 1.0 if i == 0 else -1.0
 		var a := stride * signum * 0.64
-		var y := 0.30
+		var y := 0.305
 		if walk:
-			var sole := -0.30 * cos(a) - 0.068 * sin(a)
+			var sole := -0.303 * cos(a) - 0.082 * sin(a)
 			y = -sole - bounce / 1.62 + 0.092 * maxf(0.0, -cos(w) * signum)
-		leg.position = Vector3(-0.095 if i == 0 else 0.095, y, -0.02)
+		leg.position = Vector3(-0.117 if i == 0 else 0.117, y, -0.015)
 		leg.rotation = Vector3(-a, 0, 0)
+		# Ankle counter-rotation keeps the planted sole near the ground.
+		feet[i].rotation.x = a*0.78 if walk else 0.0

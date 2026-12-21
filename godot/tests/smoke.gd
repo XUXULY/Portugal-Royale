@@ -14,13 +14,24 @@ func _test() -> void:
 	root.add_child(model)
 	await process_frame
 	check(model.ribbon!=null and model.left_leg!=null and model.head!=null,"GLB articulated joints imported")
+	check(model.eyes.size()==2 and model.lids.size()==2 and model.wings.size()==2 and model.feet.size()==2 and model.jaw!=null, "independent animated body and face joints")
 	model.set_team(1)
 	check(model.ribbon.material_override.albedo_color.is_equal_approx(GaloVisual.RED),"red team material applied only to ribbon")
+	check(model.ribbon_meshes.size()==3 and model.ribbon_meshes[1].material_override.albedo_color.is_equal_approx(GaloVisual.RED), "both ends of cloth follow team ribbon")
+	model.expression_clock=0.0
+	model.pose("idle",0.0)
+	var open_lid:=model.lids[0].rotation.x
+	var pupil_angle:=model.eyes[0].rotation.y
+	model.expression_clock=3.50
+	model.pose("idle",0.0)
+	check(model.lids[0].rotation.x<open_lid-0.8, "visible eyelid blink")
+	check(absf(model.eyes[0].rotation.y-pupil_angle)>0.02,"independent pupil gaze")
 	var prev:=model.left_leg.rotation.x
 	model.pose("walk",PI/2)
 	check(model.left_leg.rotation.x<prev and model.right_leg.rotation.x>0,"alternating walk")
 	model.pose("attack",0.22)
 	check(model.head.rotation.x < -0.5,"peck head animation")
+	check(model.jaw.rotation.x < -0.2 and absf(model.wings[0].rotation.z)>0.08,"beak and wing movements during attack")
 	model.face_direction(Vector3(1,0,0),1.0,true)
 	check(is_equal_approx(model.rotation.y,-PI/2),"continuous 3D direction")
 	model.queue_free()
@@ -30,6 +41,7 @@ func _test() -> void:
 	arena.set_physics_process(false)
 	arena.ai_enabled=false
 	check(arena.actors.size()==6,"six towers/castles")
+	check(arena.card.icon!=null and arena.card.custom_minimum_size.y>=200,"card uses matching illustration")
 	check(not arena.deploy(0,Vector3(0,0,-5)),"enemy-side deployment prohibited")
 	arena.energy[0]=5.0
 	check(arena.deploy(0,Vector3(-5.5,0,6)),"Galo deploy")

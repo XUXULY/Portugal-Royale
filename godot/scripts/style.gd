@@ -63,6 +63,17 @@ static func environment(parent: Node3D, color: Color = Color("#5b8192")) -> void
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = color
+	# Keep the arena background flat, but provide a sky for specular glaze
+	# reflections. Directional lighting supplies warm and cool highlights.
+	var reflected_sky := Sky.new()
+	var sky_material := ProceduralSkyMaterial.new()
+	sky_material.sky_top_color=Color("#6687a6")
+	sky_material.sky_horizon_color=Color("#cfdae1")
+	sky_material.ground_bottom_color=Color("#263440")
+	sky_material.ground_horizon_color=Color("#98a5af")
+	reflected_sky.sky_material=sky_material
+	env.sky=reflected_sky
+	env.reflected_light_source=Environment.REFLECTION_SOURCE_SKY
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("#cfdef5")
 	env.ambient_light_energy = 0.72

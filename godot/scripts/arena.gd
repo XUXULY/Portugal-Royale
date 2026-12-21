@@ -107,6 +107,13 @@ func _build_ui() -> void:
 	col.add_child(RoyalStyle.label("ARENA 3D",19,RoyalStyle.GOLD))
 	col.add_child(RoyalStyle.label("Godot 4.8 • batalha de teste",13,RoyalStyle.SUBTLE))
 	card=RoyalStyle.button("Galo de Barcelos  ·  2",func():selected=not selected;_update_ui(),true)
+	card.icon = preload("res://assets/galo-card.png")
+	card.expand_icon = true
+	card.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	card.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+	card.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	card.add_theme_constant_override("icon_max_width",136)
+	card.custom_minimum_size = Vector2(220,215)
 	col.add_child(card)
 	col.add_child(RoyalStyle.label("600 vida  ·  90 dano\n2 casas/s  ·  1 ataque/s",15))
 	energy_label=RoyalStyle.label("Energia: 5 / 10",17,RoyalStyle.GOLD)
