@@ -33,7 +33,7 @@
           else if(!compact)attempt(true);else resolve(false);
         };
         im.onerror=()=>compact?resolve(false):attempt(true);
-        im.src=base+(compact?compactFiles[i]:file)+'?v=3';
+        im.src=base+(compact?compactFiles[i]:file)+'?v=4';
       }
       attempt(preferCompact);
     }))).then(v=>v.every(Boolean));

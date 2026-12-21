@@ -30,7 +30,7 @@ Também existem Moinho de Guerra, torres, castelo e cartas de feitiço (Foguetó
 
 ## Primeiro personagem: Galo de Barcelos
 
-Modelo original de cerâmica portuguesa: corpo negro esmaltado, crista e barbilhão vermelhos, bico e patas dourados, coração vermelho em ambos os lados, flores, folhas e pintas tradicionais. Cauda alta de leque esculpida; faixas discretas distinguem a equipa azul da vermelha. Não foi utilizada uma imagem estática para representar a unidade: a malha tridimensional possui articulações nas patas, cabeça, corpo e cauda, e a carta é gerada a partir do próprio modelo. O modo 2D tem um desenho equivalente.
+Modelo original de cerâmica portuguesa: corpo negro esmaltado, crista e barbilhão vermelhos, bico e patas dourados, coração vermelho em ambos os lados, flores, folhas e pintas tradicionais. Cauda alta de leque esculpida; uma fita em tecido no pescoço distingue a equipa azul da vermelha; as patas são douradas em ambas. Não foi utilizada uma imagem estática para representar a unidade: a malha tridimensional possui articulações nas patas, cabeça, corpo e cauda, e a carta é gerada a partir do próprio modelo. O modo 2D tem um desenho equivalente.
 
 O [conceito inicial](../assets/concepts/galo-de-briga.png) foi rejeitado e fica apenas como arquivo.
 
@@ -38,9 +38,9 @@ O [conceito inicial](../assets/concepts/galo-de-briga.png) foi rejeitado e fica 
 
 **Testes automáticos locais:** `node tests/galo-regression.cjs` (colocação, custo, deslocação, pontes, alvos e cadência), `node tests/galo-model.cjs` (geometria de ambas as equipas, poses e fallback 2D). Validação visual adicional da malha em cinco poses/ângulos. O teste multijogador depende de um servidor próprio, ainda por configurar.
 
-### Sprites animados — revisão 3 (HD)
+### Sprites animados — revisão 4 (HD e fita de equipa)
 
-A revisão 2 introduziu as 16 direções e as animações de marcha, repouso e bicada. A revisão 3 conserva os mesmos 12 + 4 + 8 fotogramas, cadência, articulações e orientação, redesenhando por completo a escultura. O novo modelo é original, com volumes de porcelana arredondados, cauda de plumas curvas, crista e bico esculpidos, olhos de âmbar, coração e flores de esmalte, materiais físicos e iluminação de estúdio. Os reflexos, sombras e oclusão são renderizados offline em Blender/Cycles. Nenhum ângulo é espelhado.
+A revisão 2 introduziu as 16 direções e as animações de marcha, repouso e bicada. A revisão 3 conserva os mesmos 12 + 4 + 8 fotogramas, cadência, articulações e orientação, redesenhando por completo a escultura. O novo modelo é original, com volumes de porcelana arredondados, cauda de plumas curvas, crista e bico esculpidos, olhos de âmbar, coração e flores de esmalte, materiais físicos e iluminação de estúdio. Os reflexos, sombras e oclusão são renderizados offline em Blender/Cycles. Nenhum ângulo é espelhado. A revisão 4 remove os acessórios das patas e aplica uma fita colorida ao pescoço, com nó frontal.
 
 - [Laboratório de animação](../galo.html): vista HD, escolher direção, equipa, animação, velocidade ou rotação automática.
 - [Equipa azul HD](../assets/sprites/galo/azul-hd.webp) e [equipa vermelha HD](../assets/sprites/galo/vermelho-hd.webp): atlas transparentes de 6528 × 4608, células de 272 × 288 (4× os píxeis da revisão 2).
@@ -58,3 +58,9 @@ A revisão 2 introduziu as 16 direções e as animações de marcha, repouso e b
 5. Validar o desempenho, a visibilidade e as animações em batalha antes de avançar.
 
 As estatísticas, custos e funções originais de cada unidade ficam preservados até decisão explícita de balanceamento.
+
+## Migração para Godot 4.8
+
+O projeto nativo está em [godot/](../godot/). O Galo é importado como GLB, com os mesmos grupos articulados da escultura e material da fita alterado em tempo real. A orientação é contínua, sem limitar os movimentos a direções predefinidas.
+
+A primeira etapa contém uma arena 3D de testes, combate de Galos, torres, energia e adversário local, além do laboratório do personagem. A campanha, cartas restantes, progressão e multijogador ainda pertencem à versão web e serão migrados em etapas.

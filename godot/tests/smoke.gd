@@ -1,0 +1,58 @@
+extends SceneTree
+var failures := 0
+func check(condition: bool, message: String) -> void:
+	if not condition:
+		failures+=1
+		push_error("FAIL: "+message)
+	else:print("PASS: "+message)
+
+func _initialize() -> void:
+	call_deferred("_test")
+
+func _test() -> void:
+	var model:=GaloVisual.new()
+	root.add_child(model)
+	await process_frame
+	check(model.ribbon!=null and model.left_leg!=null and model.head!=null,"GLB articulated joints imported")
+	model.set_team(1)
+	check(model.ribbon.material_override.albedo_color.is_equal_approx(GaloVisual.RED),"red team material applied only to ribbon")
+	var prev:=model.left_leg.rotation.x
+	model.pose("walk",PI/2)
+	check(model.left_leg.rotation.x<prev and model.right_leg.rotation.x>0,"alternating walk")
+	model.pose("attack",0.22)
+	check(model.head.rotation.x < -0.5,"peck head animation")
+	model.face_direction(Vector3(1,0,0),1.0,true)
+	check(is_equal_approx(model.rotation.y,-PI/2),"continuous 3D direction")
+	model.queue_free()
+	var arena = load("res://scenes/arena.tscn").instantiate()
+	root.add_child(arena)
+	await process_frame
+	arena.set_physics_process(false)
+	arena.ai_enabled=false
+	check(arena.actors.size()==6,"six towers/castles")
+	check(not arena.deploy(0,Vector3(0,0,-5)),"enemy-side deployment prohibited")
+	arena.energy[0]=5.0
+	check(arena.deploy(0,Vector3(-5.5,0,6)),"Galo deploy")
+	check(is_equal_approx(arena.energy[0],3.0),"cost 2 energy")
+	var g:BattleActor=arena.actors[-1]
+	check(g.hp==600 and g.damage==90 and g.speed==2.0 and g.interval==1.0,"original unit stats")
+	for a in arena.actors:
+		if a.kind!="galo":a.damage=0
+	var tower:BattleActor=arena.actors[3]
+	var crossed:=false
+	var water:=false
+	var hit:=false
+	for i in range(600):
+		arena.advance(1.0/60.0)
+		if g.position.z < -1.0:crossed=true
+		if absf(g.position.z)<1.0 and absf(absf(g.position.x)-5.5)>1.3:water=true
+		if tower.hp<tower.max_hp:hit=true
+	check(crossed and not water,"bridge crossing without entering water")
+	check(hit,"Galo damages enemy tower")
+	check(arena.time_left<150.0,"battle timer advances")
+	arena.reset_battle()
+	check(arena.actors.size()==6 and is_equal_approx(arena.energy[0],5.0),"restart resets match")
+	arena.queue_free()
+	await process_frame
+	print("NATIVE GODOT SMOKE TEST: ", "PASS" if failures==0 else "FAIL")
+	quit(0 if failures==0 else 1)

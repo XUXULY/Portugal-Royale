@@ -48,8 +48,8 @@ green=mat('Emerald slip','#29ae65',.31,0,.34)
 turq=mat('Turquoise slip','#43c2b9',.32,0,.35)
 iris=mat('Amber iris','#e3a32b',.23,.1,.4)
 pupil=mat('Black eye','#090b15',.12,0,.6)
-teamBlue=mat('Team blue','#2978d9',.28,0,.42)
-teamRed=mat('Team red','#d43143',.28,0,.42)
+teamBlue=mat('Blue silk ribbon','#2789f4',.50,0,.16)
+teamRed=mat('Red silk ribbon','#ef3648',.50,0,.16)
 teamMat=teamBlue
 parts=[]
 def add(name,verts,faces,material,group):
@@ -92,7 +92,37 @@ def loft(name,group,ctl,material,N=24,sub=5):
     return add(name,vv,ff,material,group)
 # Bellied body and chest. All decorative painting follows the actual porcelain curve.
 ell('Rounded ceramic body','body',(0,-.015,.035),(.277,.320,.25),black,N=64,M=36)
-loft('Sculpted bowed neck','head',[(0,-.05,-.13,.14,.15),(0,-.025,-.005,.148,.132),(0,.035,.15,.113,.112),(0,.08,.28,.097,.098),(0,.095,.34,.06,.062)],black,N=48,sub=8)
+neck=loft('Sculpted bowed neck','head',[(0,-.05,-.13,.14,.15),(0,-.025,-.005,.148,.132),(0,.035,.15,.113,.112),(0,.08,.28,.097,.098),(0,.095,.34,.06,.062)],black,N=48,sub=8)
+# Team ribbon hugs the neck's actual curved surface and follows the head joint.
+# There is intentionally no team colour on the legs. A narrow, softly rolled
+# cloth edge and a small front knot keep the full 360-degree band readable.
+from mathutils.bvhtree import BVHTree
+neck_tree=BVHTree.FromPolygons([v.co.copy() for v in neck.vertices],
+    [tuple(p.vertices) for p in neck.polygons],all_triangles=False)
+def ribbon_surface(a,z,lift):
+    radial=Vector((cos(a),sin(a),0))
+    origin=Vector((0,.026,z))+radial*.5
+    co,normal,idx,dist=neck_tree.ray_cast(origin,-radial,1.0)
+    if co is None:raise RuntimeError('Ribbon projection missed neck')
+    return tuple(co+radial*lift)
+rv=[];rf=[];RN=96;RM=14
+for j in range(RM+1):
+    t=j/RM
+    for i in range(RN):
+        a=i*2*pi/RN
+        # The ribbon is 8 cm wide in model space; soft folds are sculpted in.
+        z=.126+(t-.5)*.084+.003*sin(2*a)+.002*cos(5*a)
+        lift=.004+.0035*sin(pi*t)+.002*cos(6*a)*sin(pi*t)**2
+        rv.append(ribbon_surface(a,z,lift))
+for j in range(RM):
+    for i in range(RN):
+        rf.append((j*RN+i,j*RN+(i+1)%RN,(j+1)*RN+(i+1)%RN,(j+1)*RN+i))
+add('Continuous satin neck ribbon',rv,rf,teamBlue,'head')
+# Tiny tied ends at the front sit beneath the wattle, still on the same joint.
+kx,ky,kz=ribbon_surface(pi/2,.116,.012)
+ell('Ribbon knot','head',(kx,ky,kz),(.034,.024,.029),teamBlue,N=32,M=18)
+for sign in (-1,1):
+    loft('Folded ribbon end','head',[(sign*.012,ky,.112,.021,.009),(sign*.041,ky+.004,.086,.029,.010),(sign*.060,ky-.006,.048,.027,.008),(sign*.064,ky-.013,.038,.007,.004)],teamBlue,N=24,sub=6)
 ell('Expressive head','head',(0,.10,.305),(.122,.142,.118),black,N=48,M=28)
 # Beak: real curvature, not a low-poly cone.
 loft('Sculpted golden upper bill','head',[(0,.195,.319,.071,.061),(0,.24,.307,.06,.049),(0,.30,.286,.041,.033),(0,.35,.264,.006,.007)],gold,N=40,sub=8)
@@ -196,13 +226,10 @@ for s in [-1,1]:
         tailpaint(s,y,z,.015,.015,red,'Red flower centre')
     for y,z in [(-.27,.19),(-.40,.11),(-.14,.31),(-.48,.24),(-.30,.46)]:
         tailpaint(s,y,z,.017,.031,green,'Green painted leaf',-.65)
-# Feet – a sculpted leg and individual rounded, tipped toes, with colored team anklets.
+# Feet – identical golden ceramic on both teams.
 for side in ('left','right'):
     ell('Feathered thigh',side,(0,0,-.003),(.086,.090,.096),black,N=32,M=20)
     loft('Golden shank',side,[(0,0,-.055,.042,.043),(0,.012,-.13,.036,.038),(0,.011,-.21,.029,.035),(0,.025,-.257,.052,.036)],gold,N=28,sub=7)
-    ell('Team anklet',side,(0,.012,-.123),(.046,.049,.028),teamBlue,N=32,M=20)
-    ell('Anklet gold rim',side,(0,.012,-.145),(.047,.050,.009),gold,N=28,M=12)
-    ell('Anklet gold rim',side,(0,.012,-.102),(.047,.050,.009),gold,N=28,M=12)
     ell('Foot pad',side,(0,.033,-.266),(.065,.067,.037),gold,N=32,M=20)
     for x,y in [(-.05,.103),(0,.129),(.05,.103)]:
         loft('Rounded toe',side,[(0,.026,-.267,.026,.026),(x*.6,.066,-.277,.026,.024),(x,y,-.278,.018,.018),(x,y+.018,-.276,.003,.004)],gold,N=24,sub=6)
@@ -251,6 +278,42 @@ for (g,it,m),meshes in groups.items():
     mesh=bpy.data.meshes.new(g+' '+m);mesh.from_pydata(verts,[],faces);mesh.update();mesh.materials.append(bpy.data.materials[m])
     for p in mesh.polygons:p.use_smooth=True
     merged.append((mesh,g,it))
+# Native game export: preserve the exact joint hierarchy and mesh geometry.
+# Blender's glTF exporter converts X,Y(front),Z(up) to Godot X,Y(up),-Z(front).
+if '--godot' in sys.argv:
+    destination=ROOT/'godot'/'assets'/'galo.glb'
+    destination.parent.mkdir(parents=True,exist_ok=True)
+    def joint(name,parent=None,loc=(0,0,0)):
+        node=bpy.data.objects.new(name,None);scene.collection.objects.link(node)
+        node.parent=parent;node.location=loc
+        return node
+    rig=joint('Rig')
+    body=joint('Body',rig,(0,0,.42))
+    joints={'body':body,'head':joint('Head',body,(0,.13,.20)),
+            'tail':joint('Tail',body,(0,-.17,.10)),
+            'left':joint('LeftLeg',rig,(-.095,.02,.30)),
+            'right':joint('RightLeg',rig,(.095,.02,.30))}
+    # Merge material groups into one drawable object per joint, with one
+    # separate mesh for the team ribbon. The material is set at runtime.
+    for group in joints:
+        for is_ribbon in (False,True):
+            source=[(m,it) for m,g,it in merged if g==group and it==is_ribbon]
+            if not source:continue
+            verts=[];faces=[];slots=[];indices=[]
+            for mesh,_ in source:
+                off=len(verts);verts.extend(tuple(v.co) for v in mesh.vertices)
+                faces.extend(tuple(off+i for i in p.vertices) for p in mesh.polygons)
+                slots.append(mesh.materials[0]);indices.extend([len(slots)-1]*len(mesh.polygons))
+            mesh=bpy.data.meshes.new(group+'Ribbon' if is_ribbon else group+'Geometry')
+            mesh.from_pydata(verts,[],faces);mesh.update()
+            for material in slots:mesh.materials.append(material)
+            for poly,idx in zip(mesh.polygons,indices):poly.use_smooth=True;poly.material_index=idx
+            obj=bpy.data.objects.new('TeamRibbon' if is_ribbon else group.capitalize()+'Mesh',mesh)
+            scene.collection.objects.link(obj);obj.parent=joints[group]
+    bpy.ops.object.select_all(action='SELECT')
+    bpy.ops.export_scene.gltf(filepath=str(destination),export_format='GLB',export_animations=False,export_materials='EXPORT',export_yup=True)
+    print('GODOT GLB',destination,destination.stat().st_size,flush=True)
+    sys.exit(0)
 # Orthographic camera/elevation exactly matching the previous sprite projection.
 elev=.53
 UP=Vector((0,sin(elev),cos(elev))); RIGHT=Vector((1,0,0)); CAM=Vector((0,-cos(elev),sin(elev)))

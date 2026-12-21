@@ -4,3 +4,8 @@ node_modules/
 !.env.example
 *.log
 .DS_Store
+
+# Godot editor and exported builds
+godot/.godot/
+godot/build/
+__pycache__/
