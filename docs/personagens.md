@@ -6,7 +6,7 @@ Direção visual proposta: personagens 3D cartoon estilizados, com volumes expre
 
 | Unidade | ID | Estado |
 |---|---|---|
-| Galo de Briga | galo | Conceito inicial para aprovação |
+| Galo de Barcelos | galo | Implementado (3D e 2D); a aguardar aprovação visual |
 | Caretos | careto | Por recriar |
 | Besteiros | besteiro | Por recriar |
 | Andorinhas | andorinha | Por recriar |
@@ -28,9 +28,15 @@ Direção visual proposta: personagens 3D cartoon estilizados, com volumes expre
 
 Também existem Moinho de Guerra, torres, castelo e cartas de feitiço (Foguetório, Trovoada, Pipa a Rolar e Sardinhada), a considerar numa fase própria.
 
-## Primeiro conceito: Galo de Briga
+## Primeiro personagem: Galo de Barcelos
 
-Referência visual: [galo-de-briga.png](../assets/concepts/galo-de-briga.png). Inspirado no Galo de Barcelos: penugem negra, crista vermelha, bico e patas dourados, cauda verde/vermelha/dourada e ornamentos tradicionais. É apenas uma proposta de aparência, não um modelo 3D com rig.
+Modelo original de cerâmica portuguesa: corpo negro esmaltado, crista e barbilhão vermelhos, bico e patas dourados, coração vermelho em ambos os lados, flores, folhas e pintas tradicionais. Cauda alta de leque esculpida; faixas discretas distinguem a equipa azul da vermelha. Não foi utilizada uma imagem estática para representar a unidade: a malha tridimensional possui articulações nas patas, cabeça, corpo e cauda, e a carta é gerada a partir do próprio modelo. O modo 2D tem um desenho equivalente.
+
+O [conceito inicial](../assets/concepts/galo-de-briga.png) foi rejeitado e fica apenas como arquivo.
+
+**Comportamento observado antes da alteração e confirmado depois:** custo de 2 de energia, 600 de vida, 90 de dano por bicada, intervalo de 1 segundo, velocidade de 2 casas/segundo, combate terrestre de curto alcance. Contorna a água e atravessa as pontes; não ataca tropas aéreas. Marcha alternando as patas e com pequeno salto; espera com ligeiro movimento da cabeça e da cauda; prepara e executa uma bicada. Não foram alteradas as regras de jogo ou o identificador interno `galo`.
+
+**Testes automáticos locais:** `node tests/galo-regression.cjs` (colocação, custo, deslocação, pontes, alvos e cadência), `node tests/galo-model.cjs` (geometria de ambas as equipas, poses e fallback 2D). Validação visual adicional da malha em cinco poses/ângulos. O teste multijogador depende de um servidor próprio, ainda por configurar.
 
 ## Processo de cada unidade
 

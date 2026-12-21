@@ -35,7 +35,7 @@ button:focus-visible,.seg label:has(:focus-visible){outline:3px solid #fff;outli
 #home{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
 .hero{container-type:inline-size;position:relative;flex:1 1 auto;min-height:280px;overflow:hidden;border-bottom:6px solid var(--ink)}
 .hero canvas{position:absolute;inset:0;width:100%;height:100%}
-.hero h1 b{font-weight:900;color:#ffce3a}.hero h1{position:absolute;left:0;right:0;top:20px;text-align:center;font-size:clamp(30px,10.4vw,62px);font-size:clamp(24px,10.6cqw,78px);white-space:nowrap;font-weight:900;line-height:.95;color:#fff;-webkit-text-stroke:10px var(--ink);paint-order:stroke fill}
+.hero h1{position:absolute;left:0;right:0;top:20px;margin:0;text-align:center;line-height:0;pointer-events:none}.brand-logo{display:block;width:min(92%,780px);height:auto;max-height:25vh;object-fit:contain;margin:0 auto;filter:drop-shadow(0 5px 5px #22172266)}
 .tro{position:absolute;right:12px;bottom:12px;display:flex;gap:8px;align-items:center;background:var(--ink);border-radius:99px;padding:5px 14px 5px 6px;font-weight:800}
 .tro svg{width:26px;height:26px}
 .jog{flex:none;display:grid;gap:14px;width:100%;max-width:620px;margin:0 auto;padding:20px max(16px,4vw) 26px}
@@ -68,7 +68,7 @@ fieldset{border:0;margin:0;padding:0}legend{padding:0 0 6px;font-weight:800}
 @media (orientation:landscape) and (min-width:640px){#home{flex-direction:row}.hero{border-bottom:0;border-right:6px solid var(--ink);min-height:100vh;min-height:100dvh}.jog{width:min(440px,46vw);margin:0;align-content:center;padding:20px}}
 </style>
 <main id="home">
-    <header class="hero"><canvas id="cena"></canvas><h1>Portugal <b>Royale</b></h1>
+    <header class="hero"><canvas id="cena"></canvas><h1><img class="brand-logo" src="assets/brand/portugal-royale.png" alt="Portugal Royale" width="2172" height="724" fetchpriority="high"></h1>
       <div class="cmd"><button id="bs" type="button" title="Som"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9z" fill="#fff8e8"/><path class="on" d="M16 8.5a5 5 0 0 1 0 7M18.6 5.6a9 9 0 0 1 0 12.8" fill="none" stroke="#fff8e8" stroke-width="2.2" stroke-linecap="round"/><path class="off" d="M16 9l5 6M21 9l-5 6" stroke="#ff6b5e" stroke-width="2.6" stroke-linecap="round"/></svg></button>
         <button id="bd" type="button" aria-label="Definições" title="Definições"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M13.6 2h4.8l.9 4 2.4 1 3.5-2.2 3.4 3.4L26.400 11.700l1 2.400 4 .9v4.800l-4 .9-1 2.400 2.200 3.500-3.400 3.400-3.500-2.200-2.400 1-.9 4h-4.800l-.9-4-2.400-1-3.500 2.200-3.400-3.400 2.200-3.500-1-2.400-4-.9V14.900l4-.9 1-2.400L3.400 8.200l3.400-3.400L10.300 7l2.400-1z" transform="translate(0 -1.300) scale(.98)" fill="#ffce3a"/><circle cx="16" cy="16" r="5.200" fill="#2a1830"/></svg></button>
         <button id="bc2" type="button" aria-label="Cartas" title="Cartas"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="6" width="15" height="21" rx="3" transform="rotate(-14 12 16)" fill="#4f8ff0" stroke="#fff8e8" stroke-width="2"/><rect x="13" y="6" width="15" height="21" rx="3" transform="rotate(10 20 16)" fill="#ffce3a" stroke="#fff8e8" stroke-width="2"/><path d="M21.200 10.800l1.500 3.200 3.400.5-2.500 2.400.5 3.500-3-1.700-3.200 1.500.7-3.400-2.400-2.500 3.500-.4z" fill="#c2332e"/></svg><em id="bce" hidden></em></button></div><p class="tro"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 4h16v8a8 8 0 0 1-16 0zM13 19h6v4h4v4H9v-4h4z" fill="#ffc93c"/><path d="M8 6H3c0 6 2 8 6 8M24 6h5c0 6-2 8-6 8" fill="none" stroke="#ffc93c" stroke-width="2.6"/></svg><span><span id="nt">0</span><span class="pal"> troféus</span></span></p></header>
@@ -255,7 +255,7 @@ const U = {
 };
 
 const CARDS = [
-  { id: 'galo', n: 'Galo', full: 'Galo de Briga', cost: 2, u: 'galo', q: 1, bg: ['#ffd34e', '#f08a24'], d: 'Barato e teimoso. Serve para distrair e ganhar tempo.' },
+  { id: 'galo', n: 'Galo de Barcelos', full: 'Galo de Barcelos', cost: 2, u: 'galo', q: 1, bg: ['#ffd34e', '#f08a24'], d: 'O célebre galo de cerâmica ganha vida e defende o reino com bicadas. Barato e teimoso, distrai os adversários e ganha tempo.' },
   { id: 'caretos', n: 'Caretos', full: 'Caretos', cost: 3, u: 'careto', q: 3, bg: ['#ff9d5c', '#d9432f'], d: 'Três mascarados muito rápidos. Desfazem um alvo isolado.' },
   { id: 'besteiros', n: 'Besteiros', full: 'Besteiros', cost: 3, u: 'besteiro', q: 2, bg: ['#b9e27a', '#4e9a3b'], d: 'Dois atiradores de longe. Também acertam no ar.' },
   { id: 'andorinhas', n: 'Andorinhas', full: 'Andorinhas', cost: 3, u: 'andorinha', q: 4, bg: ['#bfe9ff', '#4aa3df'], d: 'Bando que voa por cima do rio. Frágil, mas pica depressa.' },
@@ -716,12 +716,29 @@ const SP = {
     at(4, -50, f, () => { S('M-8 0Q-14 34 -36 48Q10 40 15 -2Z', '#3d5ca6'); L(-6, 8, -18, 30, '#7a98dc', 2, 0); L(2, 8, -5, 28, '#7a98dc', 2, 0); });
   },
   galo(a, T) {
-    const o = Math.sin(a.w) * 10 * a.mv, s = Math.sin(a.mv ? a.w : a.c) * .07; for (const [x, q] of [[-4, o], [8, -o]]) { L(x, -18, x + q * .6, -3 - Math.max(0, q) * .5, '#ffb32e', 4); L(x + q * .6 - 5, -2 - Math.max(0, q) * .5, x + q * .6 + 6, -2 - Math.max(0, q) * .5, '#ffb32e', 3, 3); }
-    sway(-40, s, () => { S('M-14 -32Q-60 -36 -54 -88Q-42 -80 -38 -66Q-40 -92 -24 -100Q-18 -74 -12 -52Z', T.m); S('M-20 -42Q-46 -50 -44 -76Q-29 -64 -18 -50Z', '#ffc93c', 3); S('M-18 -54Q-27 -72 -22 -88Q-14 -72 -13 -55Z', '#5fd0a0', 3); });
-    at(0, -30, a.k * .5 + s * .6, () => {
-      S('M-22 -4Q-20 -28 4 -28Q8 -62 24 -62Q39 -60 33 -36Q35 8 4 14Q-20 14 -22 -4Z', '#2b2340'); S('M-14 -8Q0 -22 12 -10Q8 8 -10 6Q-20 2 -14 -8Z', '#453a66', 3);
-      S('M17 -60Q12 -78 21 -74Q25 -86 31 -74Q42 -78 36 -58Z', '#e23b3b', 4); S('M34 -52L54 -45L34 -40Z', '#ffb32e', 4); L(36, -45.5, 48, -45, '#b86d12', 2, 0); S('M30 -38Q40 -36 37 -24Q29 -24 30 -38Z', '#e23b3b', 3);
-      O(27, -50, 5, 5.4, '#fff', 2); O(28.4, -50, 2.4, 3, INK, 0); S('M6 4C-6 -4 -3 -14 6 -8C15 -14 18 -4 6 4Z', '#e23b3b', 2); for (const [x, y, f] of [[-12, -14, '#ffc93c'], [-14, 4, '#fff'], [20, -22, '#ffc93c'], [18, -32, '#fff'], [23, -8, '#5fd0a0'], [12, 8, '#ffc93c']]) O(x, y, 2.6, 2.6, f, 0);
+    const o = Math.sin(a.w) * 10 * a.mv, s = Math.sin(a.mv ? a.w : a.c) * .07, K='#191719', V='#d52836', A='#ffd047', B='#fff4da', G='#38af67';
+    for (const [x,q] of [[-5,o],[8,-o]]) {
+      const X=x+q*.6,Y=-3-Math.max(0,q)*.5;
+      L(x,-19,X,Y,A,5);L(X-6,Y,X+6,Y,A,5,3);
+      L(x+q*.2,-13-Math.max(0,q)*.18,x+q*.2+3,-13-Math.max(0,q)*.18,T.m,5,0);
+    }
+    sway(-40,s,()=>{
+      S('M-16 -29Q-57 -28 -55 -65Q-58 -83 -46 -99Q-22 -105 -13 -75Q-11 -57 -8 -40Z',K);
+      for(const [x,y,t] of [[-44,-79,-.35],[-32,-84,0],[-22,-73,.4]]) at(x,y,t,()=>S('M0 13Q-7 0 0 -13Q7 0 0 13Z',V,1));
+      for(const [x,y] of [[-47,-91],[-36,-95],[-24,-89],[-17,-75],[-49,-65],[-47,-48],[-33,-39]]) O(x,y,2,2,A,0);
+      for(let i=0;i<6;i++){const t=i*Math.PI/3;O(-33+Math.cos(t)*6,-57+Math.sin(t)*6,3.8,3.8,B,0);}
+      O(-33,-57,3.4,3.4,A,0);S('M-25 -50Q-14 -53 -17 -63Q-27 -61 -25 -50Z',G,1);
+    });
+    at(0,-30,a.k*.5+s*.6,()=>{
+      S('M-24 -5Q-25 -28 0 -29Q8 -40 10 -54Q13 -67 25 -63Q38 -62 35 -43Q36 10 5 15Q-22 16 -24 -5Z',K);
+      S('M15 -60Q9 -69 12 -77Q19 -83 22 -70Q23 -85 29 -85Q36 -83 31 -70Q43 -81 42 -71Q43 -60 34 -58Z',V,3);
+      S('M34 -52L52 -45L34 -40Z',A,3);L(36,-45.5,47,-45,'#ad701d',2,0);
+      S('M30 -39Q41 -40 38 -24Q29 -23 30 -39Z',V,3);
+      O(27,-50,6,6,A,1);O(27,-50,4.7,4.8,B,0);O(28.6,-50,2.4,2.8,INK,0);O(29.3,-51.3,1,1,'#ffffff',0);
+      S('M2 9C-24 -6 -11 -19 2 -9C15 -19 28 -6 2 9Z',B,0);
+      S('M2 5C-18 -6 -8 -15 2 -7C12 -15 22 -6 2 5Z',V,0);O(2,-4,2,2,A,0);
+      for(const [x,y,c] of [[-15,-16,A],[-16,4,B],[19,-22,A],[17,-32,B],[13,10,A],[-9,11,A]])O(x,y,2.3,2.3,c,0);
+      S('M-17 -3Q-23 -7 -19 -13Q-13 -10 -17 -3Z',G,0);S('M19 -2Q25 -10 19 -15Q14 -9 19 -2Z',G,0);
     });
   },
   gaiteiro(a, T) {
@@ -1105,12 +1122,104 @@ const MOD = {
     p.add('cab', 'pelo', F, G3.bola(.145, .14, .145, 22), 0, .12, .0); p.add('cab', 'pelo', F2, G3.bola(.085, .062, .13, 18), 0, .085, .13); p.add('cab', 'liso', '#120d10', G3.bola(.032, .026, .026), 0, .115, .255); p.add('mand', 'pelo', F2, G3.bola(.06, .026, .1), 0, -.03, .05); for (const s of [-1, 1]) { p.add('cab', 'pelo', F, G3.cone(.05, .15, 8), s * .085, .275, -.02, -.1, 0, -s * .22, [1, 1, .6]); p.add('cab', 'pele', '#c98a94', G3.cone(.028, .1, 8), s * .084, .262, .012, -.1, 0, -s * .22, [1, 1, .5]); p.add('cab', 'luz', '#ffc61c', G3.bola(.024, .022, .014), s * .06, .158, .118); p.add('cab', 'vidro', '#0a0608', G3.bola(.008, .018, .01), s * .06, .158, .132); p.add('cab', 'pelo', '#3f4250', G3.cap(.014, .055, 6), s * .062, .192, .12, 0, 0, RAD / 2 + s * .5); for (const i of [0, 1, 2]) p.add('cab', 'liso', '#fff6e4', G3.cone(.009, i ? .028 : .045, 5), s * (.028 + i * .012), .045, .215 - i * .04, RAD); for (let i = 0; i < 5; i++) p.add('cab', 'pelo', i % 2 ? F : F2, G3.cone(.028, .12, 5), s * .135, .13 - i * .025, -.02 + i * .008, 0, 0, -s * (1.9 + i * .2)); }
     p.add('cauda', 'pelo', F, G3.tubo([[0, 0, 0], [0, .03, -.14], [0, -.03, -.28], [0, -.02, -.38]], [.035, .07, .065, .008])); return p.fim();
   }, pose(j, s) { const q = Math.sin(s.mv ? s.w : s.c); j.tronco.rotation.x = .28; j.cab.rotation.x = -.18; j.bE.rotation.set(-.35, 0, -.28); j.bD.rotation.set(-.35, 0, .28); j.aE.rotation.x = j.aD.rotation.x = -.55; if (s.mv) { passo(j, s.w, .85, .7); j.bE.rotation.x -= .4; j.bD.rotation.x -= .4; salta(j, s.w, .12); j.tronco.rotation.x = .42; } else j.tronco.rotation.x += q * .03; j.cauda.rotation.y = q * .35; j.mand.rotation.x = .12 + .4 * s.f; j.raiz.rotation.x = -.12 * s.b + .3 * s.f; j.raiz.position.y -= .12 * s.b; j.bD.rotation.x -= 1.9 * s.b + 1.2 * s.f; j.bD.rotation.z -= .9 * s.f; j.aD.rotation.x += .5 * s.f; } },
-  galo: { R: 1.35, H: 1.9, mk(T) {
-    const p = new Peca(1.62), K = '#1a1622'; p.jt('corpo', 'raiz', 0, .42, 0).jt('cab', 'corpo', 0, .18, .13).jt('pE', 'raiz', -.085, .3, .02).jt('pD', 'raiz', .085, .3, .02).jt('rabo', 'corpo', 0, .1, -.17); for (const s of ['E', 'D']) { p.add('p' + s, 'pelo', K, G3.cap(.05, .03), 0, 0, 0); p.add('p' + s, 'liso', '#e0951f', G3.cil(.014, .016, .22, 8), 0, -.15, 0); for (const a of [-.5, 0, .5]) p.add('p' + s, 'liso', '#e0951f', G3.cap(.013, .08, 6), Math.sin(a) * .05, -.285, .05, RAD / 2, 0, -a); p.add('p' + s, 'liso', '#e0951f', G3.cap(.012, .03, 6), 0, -.28, -.03, RAD / 2); }
-    p.add('corpo', 'pelo', K, G3.bola(.175, .18, .23, 24), 0, 0, 0, -.35); for (const s of [-1, 1]) { p.add('corpo', 'pelo', '#2f2842', G3.bola(.05, .12, .18, 18), s * .155, .01, -.03, -.5); for (let i = 0; i < 3; i++) p.add('corpo', 'pelo', [T.m, '#e3ae33', '#2c9a6a'][i], G3.cap(.022, .12, 8), s * (.195 - i * .004), -.03 - i * .035, -.09 - i * .01, RAD / 2 - .35); const h = G3.chapa([[0, -.05], [-.055, .01], [-.045, .05], [-.015, .05], [0, .03], [.015, .05], [.045, .05], [.055, .01]], .012, .008); p.add('corpo', 'liso', '#d42a2a', h, s * .168, .06, .105, 0, s * .95, 0); for (const [y, z, f] of [[-.09, .09, '#fff'], [.13, .05, '#e3ae33'], [-.02, .17, '#e3ae33']]) p.add('corpo', 'liso', f, G3.bola(.014), s * (.16 - (z > .15 ? .05 : 0)), y, z + .02); }
-    p.add('cab', 'pelo', K, G3.tubo([[0, -.16, -.06], [0, 0, .0], [0, .17, .02], [0, .3, .05]], [.14, .115, .085, .075], 14)); p.add('cab', 'pelo', K, G3.bola(.083, .085, .088, 18), 0, .33, .06); for (let i = 0; i < 12; i++) { const a = i / 12 * RAD * 2; p.add('cab', 'pelo', i % 2 ? '#e3ae33' : '#c9701c', G3.cap(.016, .1, 6), Math.cos(a) * .1, .1, Math.sin(a) * .1 + .01, Math.sin(a) * .35, 0, -Math.cos(a) * .35); } p.add('cab', 'liso', '#d42a2a', G3.chapa([[-.08, 0], [-.11, .09], [-.05, .07], [-.03, .14], [.02, .08], [.06, .12], [.07, .03], [.05, -.02]], .02, .014), 0, .4, .05, 0, -RAD / 2, 0); for (const s of [-1, 1]) { p.add('cab', 'liso', '#d42a2a', G3.bola(.02, .045, .02), s * .025, .245, .125); p.add('cab', 'liso', '#f2c230', G3.bola(.022, .024, .014), s * .07, .35, .1, 0, s * 1, 0); p.add('cab', 'vidro', '#08060a', G3.bola(.012, .014, .01), s * .079, .35, .108, 0, s * 1, 0); } p.add('cab', 'liso', '#e0951f', G3.cone(.034, .12, 10), 0, .32, .18, RAD / 2 + .15);
-    const f = [T.m, '#e3ae33', T.m, '#2c9a6a', T.m, '#e3ae33', T.m, '#c9701c']; f.forEach((q, i) => { const a = (i - 3.5) * .17, h = .42 + (3.5 - Math.abs(i - 3.5)) * .05; p.add('rabo', 'seda', q, G3.tubo([[a * .1, 0, 0], [a * .3, h * .55, -.12], [a * .6, h, -.3], [a * .8, h * .8, -.45]], [.025, .045, .05, .01], 8, 14), 0, 0, 0, 0, 0, 0, [1, 1, 1]); }); return p.fim();
-  }, pose(j, s) { const q = Math.sin(s.mv ? s.w : s.c); if (s.mv) { passo(j, s.w, 1); salta(j, s.w, .07); j.cab.position.z += Math.sin(s.w * 2) * .03; } j.rabo.rotation.z = q * .1; j.cab.rotation.y = s.mv ? 0 : q * .3; j.corpo.rotation.x = -.3 * s.b + .55 * s.f; j.cab.rotation.x = -.3 * s.b + .75 * s.f; } },
+  // Galo de Barcelos — cerâmica esmaltada, pintada à mão, sem penas realistas.
+  // Os pivôs e a escala foram conservados para usar as poses de marcha e bicada.
+  galo: { R: 1.35, H: 1.95, mk(T) {
+    const p = new Peca(1.62), K = '#191719', KO = '#32252e', V = '#d52836', VD = '#a01829', AM = '#ffd047', BR = '#fff4da', VER = '#38af67';
+    const C = 'ceramica', E = 'esmalte', pi = RAD;
+    p.jt('corpo', 'raiz', 0, .42, 0).jt('cab', 'corpo', 0, .20, .13)
+      .jt('pE', 'raiz', -.095, .30, .02).jt('pD', 'raiz', .095, .30, .02)
+      .jt('rabo', 'corpo', 0, .10, -.17);
+    const el = (n,c,pos,rad,rot=[0,0,0],m=C) => p.add(n,m,c,G3.bola(...rad,Math.max(...rad)>.12?24:Math.max(...rad)>.045?16:10),...pos,...rot);
+    const outline = (n,c,pos,points,depth,bevel,rotation=[0,pi/2,0],round=true,m=C) =>
+      p.add(n,m,c,G3.chapa(points,depth,bevel,round),...pos,...rotation);
+    const tube = (n,c,points,r,m=C) => p.add(n,m,c,G3.tubo(points,r,12,24));
+    // Patas robustas em barro dourado. As pequenas faixas mantêm a cor de equipa.
+    for (const n of ['pE','pD']) {
+      el(n,K,[0,-.015,0],[.074,.095,.074]);
+      p.add(n,C,AM,G3.cil(.029,.033,.20,16),0,-.164,0);
+      p.add(n,E,T.m,G3.cil(.038,.038,.045,20),0,-.124,0);
+      el(n,AM,[0,-.268,.038],[.067,.033,.089]);
+      for (const a of [-1,0,1]) {
+        el(n,'#f2ad30',[a*.031,-.276,.088-Math.abs(a)*.011],[.023,.022,.044],[0,-a*.18,0]);
+      }
+    }
+    // Corpo arredondado e liso, como o barro moldado da figura tradicional.
+    const RX=.225, RY=.212, RZ=.268, CY=.016, CZ=.014;
+    el('corpo',K,[0,CY,CZ],[RX,RY,RZ]);
+    // Desenha polígonos directamente sobre o esmalte curvo, não como peças soltas.
+    const disk = (r,n=20) => Array.from({length:n},(_,i)=>[Math.cos(i*2*pi/n)*r,Math.sin(i*2*pi/n)*r]);
+    const heart = [[0,-.092],[-.074,-.028],[-.102,.018],[-.095,.055],[-.066,.077],[-.033,.073],[0,.043],[.033,.073],[.066,.077],[.095,.055],[.102,.018],[.074,-.028]];
+    const paint = (s,c,points,u,v,sc=1,lift=.002) => {
+      const sh=new THREE.Shape();points.forEach(([x,y],i)=>sh[i?'lineTo':'moveTo'](u+x*sc,v+y*sc));sh.closePath();
+      const raw=new THREE.ShapeGeometry(sh), a=raw.attributes.position, ix=raw.index.array, out=[];
+      const pt=i=>[a.getX(i),a.getY(i)];
+      const mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
+      const emit=([z,y])=>out.push(s*(RX*Math.sqrt(Math.max(.04,1-((y-CY)/RY)**2-((z-CZ)/RZ)**2))+lift),y,z);
+      const tri=(a,b,c,d)=>{if(!d){emit(a);emit(s===1?c:b);emit(s===1?b:c);return;}const ab=mid(a,b),bc=mid(b,c),ca=mid(c,a);tri(a,ab,ca,d-1);tri(ab,b,bc,d-1);tri(ca,bc,c,d-1);tri(ab,bc,ca,d-1);};
+      for(let i=0;i<ix.length;i+=3)tri(pt(ix[i]),pt(ix[i+1]),pt(ix[i+2]),points===heart?2:1);
+      const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(out,3));g.computeVertexNormals();
+      p.add('corpo',E,c,g);raw.dispose();
+    };
+    const leaf = [[0,-.034],[-.018,-.015],[-.022,.008],[0,.034],[.018,.014],[.02,-.009]];
+    for (const s of [-1,1]) {
+      // Coração vermelho contornado a creme, o motivo central de ambos os lados.
+      paint(s,BR,heart,.025,.02,1.22,.0025);paint(s,V,heart,.025,.02,1,.0055);
+      paint(s,AM,disk(.015),.025,.009,1,.008);
+      for(const [z,y] of [[-.157,.059],[-.13,-.057],[.155,.054],[.13,-.063],[-.006,.156],[.057,-.115]]) {
+        paint(s,AM,disk(.016),z,y,1,.003);
+      }
+      for(const [z,y] of [[-.108,.125],[.113,.124],[-.075,-.12],[.154,-.018]])paint(s,BR,disk(.011),z,y,1,.003);
+      for(const [z,y,a] of [[-.157,-.025,-.8],[-.118,-.098,.55],[.13,.114,-.6]]) {
+        paint(s,VER,leaf.map(([x,y])=>[x*Math.cos(a)-y*Math.sin(a),x*Math.sin(a)+y*Math.cos(a)]),z,y,.75,.004);
+      }
+    }
+    // Pescoço altivo e cabeça pequena: forma de loiça vidrada, crista recortada.
+    tube('cab',K,[[0,-.15,-.065],[0,-.005,-.015],[0,.16,.012],[0,.285,.045]],[.142,.112,.087,.085]);
+    el('cab',K,[0,.314,.058],[.103,.104,.108]);
+    const crest=[[-.113,-.025],[-.132,.045],[-.10,.104],[-.063,.06],[-.045,.139],[-.005,.071],[.032,.128],[.052,.062],[.087,.094],[.102,.025],[.091,-.04]];
+    outline('cab',V,[0,.388,.058],crest,.049,.016,[0,-pi/2,0],true);
+    el('cab',V,[0,.243,.139],[.055,.067,.039],[.16,0,0]);
+    p.add('cab',C,AM,G3.cone(.054,.125,20),0,.304,.186,pi/2+.12);
+    p.add('cab',C,'#ce8724',G3.cone(.037,.095,18),0,.273,.172,pi/2+.2);
+    for(const s of [-1,1]){
+      el('cab',VD,[s*.049,.239,.14],[.025,.044,.024]);
+      el('cab',AM,[s*.081,.334,.123],[.023,.039,.037],[0,s*.28,0]);
+      el('cab',BR,[s*.093,.337,.126],[.020,.029,.028],[0,s*.28,0]);
+      el('cab',K,[s*.108,.336,.138],[.012,.017,.016],[0,s*.30,0],E);
+      el('cab','#ffffff',[s*.116,.345,.142],[.004,.008,.006],undefined,E);
+      for (let i=0;i<4;i++) el('cab',i%2?BR:AM,[s*(.103-.012*i),.08+i*.049,.025+i*.004],[.012,.013,.013],undefined,E);
+    }
+    // Cauda cerâmica em leque: uma única silhueta larga e ornamentada.
+    const fan=[[-.10,-.04],[-.06,.105],[.055,.205],[.105,.37],[.075,.51],[.153,.588],[.25,.567],[.353,.493],[.43,.388],[.481,.277],[.48,.17],[.395,.075],[.257,.005],[.095,-.046]];
+    outline('rabo',K,[0,0,0],fan,.093,.027);
+    for(const s of [-1,1]){
+      // A face plana fica em x = .093/2 + .027 (espessura e bisel).
+      const x=s*.0745;
+      const decal=(c,pts,z,y,sc=1,l=.002)=>{
+        const sh=new THREE.Shape();pts.forEach(([u,v],i)=>sh[i?'lineTo':'moveTo'](s*u*sc,v*sc));sh.closePath();
+        p.add('rabo',E,c,new THREE.ShapeGeometry(sh),x+s*l,y,-z,0,s*pi/2,0);
+      };
+      // Redemoinho de folha, flores e pintas que lembram a pintura tradicional.
+      const plume=[[0,-.065],[-.033,-.027],[-.029,.035],[0,.086],[.033,.046],[.035,-.021]];
+      for(const [z,y,a] of [[.157,.405,-.35],[.244,.394,.12],[.325,.311,.52]]) {
+        decal(V,plume.map(([u,v])=>[u*Math.cos(a)-v*Math.sin(a),u*Math.sin(a)+v*Math.cos(a)]),z,y,.92);
+      }
+      for(const [z,y] of [[.129,.493],[.213,.509],[.305,.465],[.386,.38],[.418,.294],[.417,.201],[.347,.12],[.24,.076],[.101,.113]])decal(AM,disk(.014),z,y);
+      const fz=.25,fy=.207;
+      for(let i=0;i<6;i++) {
+        const a=i*pi/3;decal(BR,disk(.026,14),fz+Math.cos(a)*.044,fy+Math.sin(a)*.044,.86);
+      }
+      decal(AM,disk(.026),fz,fy,1,.007);
+      for(const [z,y,a] of [[.152,.18,-.9],[.335,.198,.8]])decal(VER,leaf.map(([u,v])=>[u*Math.cos(a)-v*Math.sin(a),u*Math.sin(a)+v*Math.cos(a)]),z,y,1.25);
+    }
+    return p.fim();
+  }, pose(j, s) {
+    const q = Math.sin(s.mv ? s.w : s.c);
+    if (s.mv) { passo(j, s.w, 1); salta(j, s.w, .07); j.cab.position.z += Math.sin(s.w * 2) * .03; }
+    j.rabo.rotation.z = q * .1; j.cab.rotation.y = s.mv ? 0 : q * .3;
+    j.corpo.rotation.x = -.3 * s.b + .55 * s.f; j.cab.rotation.x = -.3 * s.b + .75 * s.f;
+  } },
   touro: { R: 1.35, H: 1.95, mk(T) {
     const p = new Peca(2.05), K = '#2c1d1c', K2 = '#46302c'; p.jt('corpo', 'raiz', 0, .44, 0).jt('cab', 'corpo', 0, .12, .34).jt('cauda', 'corpo', 0, .1, -.36); [['a', -.12, .22], ['b', .12, .22], ['c', -.12, -.24], ['d', .12, -.24]].forEach(([n, x, z]) => { p.jt(n, 'raiz', x, .38, z); p.add(n, 'pelo', K, G3.cap(z > 0 ? .07 : .078, .1), 0, -.06, 0); p.add(n, 'pelo', K, G3.cap(.044, .12), 0, -.22, 0); p.add(n, 'liso', '#15100f', G3.cil(.048, .058, .06, 12), 0, -.35, .006); });
     p.add('corpo', 'pelo', K2, G3.bola(.205, .215, .27, 26), 0, .04, .14); p.add('corpo', 'pelo', K2, G3.bola(.185, .19, .24, 24), 0, .01, -.17); p.add('corpo', 'pelo', K2, G3.bola(.19, .19, .3, 24), 0, 0, -.02); p.add('corpo', 'pelo', K, G3.bola(.14, .13, .2, 20), 0, .2, .16); p.add('corpo', 'pelo', K, G3.bola(.09, .13, .12), 0, -.08, .32);
@@ -1337,7 +1446,7 @@ function bau3(g, w, h, d, ouro, t) {
 <script>
 // ---------- Barro: esculpe corpos com formas fundidas umas nas outras e pinta-os ponto a ponto ----------
 // Cada forma tem distância, cor e matéria. op: 0 junta · 1 tira · 2 só pinta · 3 corta
-const MAT = { pele: [.16, 0, .15, 0.25], pano: [.02, 0, 0, 0.5], seda: [.16, 0, 0, 0.4], couro: [.14, 0, 0, 0.6], pelo: [.05, 0, 0, 0.8], metal: [.8, 1, 0, 0.4], osso: [.3, 0, 0, 0.35], olho: [.9, 0, 0, 0.0], luz: [.2, 0, 1, 0.1], madeira: [.06, 0, 0, 0.7], escama: [.2, 0, 0, 0.65], pedra: [.02, 0, 0, 0.75], liso: [.22, 0, 0, 0.3], vidro: [1, 0, .12, 0.05], muro: [.02, 0, 0, 0.4], telha: [.06, 0, 0, 0.4] };
+const MAT = { ceramica: [.52, 0, 0, 0.06], esmalte: [.65, 0, 0, 0.025], pele: [.16, 0, .15, 0.25], pano: [.02, 0, 0, 0.5], seda: [.16, 0, 0, 0.4], couro: [.14, 0, 0, 0.6], pelo: [.05, 0, 0, 0.8], metal: [.8, 1, 0, 0.4], osso: [.3, 0, 0, 0.35], olho: [.9, 0, 0, 0.0], luz: [.2, 0, 1, 0.1], madeira: [.06, 0, 0, 0.7], escama: [.2, 0, 0, 0.65], pedra: [.02, 0, 0, 0.75], liso: [.22, 0, 0, 0.3], vidro: [1, 0, .12, 0.05], muro: [.02, 0, 0, 0.4], telha: [.06, 0, 0, 0.4] };
 const BN = 4;
 const quat = (rx = 0, ry = 0, rz = 0) => { const e = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz)).elements; return [e[0], e[1], e[2], e[4], e[5], e[6], e[8], e[9], e[10]]; }; // colunas = eixos da forma
 const poli = (P, x, y) => { let d = 1e9, s = 1; const n = P.length; for (let i = 0, j = n - 1; i < n; j = i++) { const [ax, ay] = P[i], [bx, by] = P[j], ex = bx - ax, ey = by - ay, wx = x - ax, wy = y - ay, t = Math.max(0, Math.min(1, (wx * ex + wy * ey) / (ex * ex + ey * ey || 1e-9))), qx = wx - ex * t, qy = wy - ey * t; d = Math.min(d, qx * qx + qy * qy); const a = y >= ay, b = y < by, c = ex * wy > ey * wx; if ((a && b && c) || (!a && !b && !c)) s = -s; } return s * Math.sqrt(d); };
@@ -1691,17 +1800,6 @@ Object.assign(MOD.lobo, { mk() {
       b.x(F, [s * .09, .3, -.03], [[s * -.05, -.08], [s * .055, -.08], [s * .05, .02], [s * .03, .12], [s * -.02, .05]], .05, { m: 'pelo', k: .02, r: [-.15, s * .3, 0] }).x('#d08a94', [s * .093, .29, .01], [[s * -.025, -.05], [s * .03, -.05], [s * .024, .05], [s * -.005, .02]], .05, { op: TINTA, e: .008, r: [-.15, s * .3, 0], m: 'pele' }); for (let i = 0; i < 6; i++) tufo(b, [s * .11, .16 - i * .028, .03 - i * .012], [s * (.205 - i * .006), .135 - i * .045, -.005 - i * .018], .036, [F2, F, F3][i % 3]); for (const [z, l, r] of [[.222, .05, .014], [.17, .03, .011], [.13, .026, .01]]) b.c(UN, [s * .046, .062, z], [s * .048, .062 - l, z + .004], r, .002, { m: 'osso', k: .002 }); } for (let i = 0; i < 6; i++) tufo(b, [(i - 2.5) * .03, .24, -.02 - i % 2 * .04], [(i - 2.5) * .045, .33 + (i % 2) * .02, -.1], .032, i % 2 ? F3 : F); b.e('#5a1a24', [0, .05, .14], [.05, .02, .09], { op: TIRA, k: .006, m: 'pele' }); }, .01);
   p.barro('mand', 'lobmd', b => { b.b(F2, [0, -.035, .07], [.052, .018, .085], .016, { m: 'pelo', k: .01 }).c(F, [0, -.02, -.02], [0, -.035, .04], .05, .045, { m: 'pelo', k: .02 }).e('#d8606e', [0, -.012, .075], [.034, .012, .07], { m: 'pele', k: .004 }); for (const s of [-1, 1]) b.c(UN, [s * .036, -.025, .135], [s * .038, .02, .14], .012, .002, { m: 'osso', k: .002 }); for (let i = 0; i < 4; i++) tufo(b, [(i - 1.5) * .03, -.04, .03], [(i - 1.5) * .035, -.1, .05], .024, F2); }, .01);
   p.barro('cauda', 'lobct', b => { b.t(F, [[0, 0, 0, .04], [0, .04, -.12, .075], [0, 0, -.26, .085], [.01, .02, -.38, .05], [.02, .06, -.46, .006]], { m: 'pelo', k: .02 }); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; tufo(b, [Math.cos(a) * .05, .01 + Math.sin(a) * .05, -.16 - (i % 3) * .05], [Math.cos(a) * .1, Math.sin(a) * .09, -.3 - (i % 3) * .05], .035, i % 2 ? F3 : F); } });
-  return p.fim();
-} });
-
-Object.assign(MOD.galo, { mk() {
-  const p = new Peca(1.62), K = '#231c33', K2 = '#4a3d6e', LJ = '#f0a21e', VM = '#e0302a', AM = '#f5c130', S = { m: 'pelo' }; p.jt('corpo', 'raiz', 0, .42, 0).jt('cab', 'corpo', 0, .2, .13).jt('pE', 'raiz', -.095, .3, .02).jt('pD', 'raiz', .095, .3, .02).jt('rabo', 'corpo', 0, .1, -.17);
-  for (const n of ['pE', 'pD']) p.barro(n, 'glo' + n, b => { b.e(K, [0, .0, 0], [.075, .085, .085], S).c(K, [0, -.02, 0], [0, -.08, 0], .06, .034, { ...S, k: .02 }); for (let i = 0; i < 6; i++) { const a = i * 1.047; b.c(i % 2 ? K2 : K, [Math.cos(a) * .035, -.05, Math.sin(a) * .035], [Math.cos(a) * .05, -.11, Math.sin(a) * .05], .022, .005, { ...S, k: .006 }); } b.c(LJ, [0, -.08, 0], [0, -.265, .0], .02, .022, { m: 'couro', k: .006 }); for (const y of [-.14, -.18, -.22]) b.a(escu(LJ, .2), [0, y, 0], .021, .004, { op: TINTA, e: .005 }); for (const a of [-.55, 0, .55]) b.c(LJ, [0, -.27, .01], [Math.sin(a) * .1, -.278, .02 + Math.cos(a) * .095], .022, .016, { m: 'couro', k: .01 }).c('#fbeccb', [Math.sin(a) * .1, -.278, .02 + Math.cos(a) * .095], [Math.sin(a) * .128, -.288, .02 + Math.cos(a) * .13], .013, .003, { m: 'osso', k: .003 }); b.c(LJ, [0, -.272, -.01], [0, -.28, -.07], .018, .012, { m: 'couro', k: .01 }).c('#fbeccb', [0, -.2, -.015], [0, -.21, -.065], .014, .003, { m: 'osso', k: .004 }); }, .0102);
-  p.barro('corpo', 'glocr', b => { b.e(K, [0, .01, .04], [.18, .19, .2], S).e(K, [0, .03, -.12], [.15, .15, .17], { ...S, k: .05 }).e(K, [0, .12, .1], [.14, .15, .14], { ...S, k: .05 }); for (let j = 0; j < 4; j++) for (let i = -2; i <= 2; i++) { const a = i * .36 + (j % 2) * .18, y = .13 - j * .07, R = .165 - Math.abs(j - 1.5) * .012; b.c(j % 2 ? K2 : mix(K, K2, .5), [Math.sin(a) * (R - .02), y + .03, .05 + Math.cos(a) * (R - .02)], [Math.sin(a) * (R + .012), y - .035, .05 + Math.cos(a) * (R + .012)], .036, .012, { ...S, k: .006 }); }
-    for (const s of [-1, 1]) { b.e(K2, [s * .158, .03, -.02], [.05, .125, .16], { ...S, k: .006, r: [-.4, 0, 0] }); [['m', 0], [AM, 1], ['#2fae74', 2], ['m', 3]].forEach(([c, i]) => b.t(c, [[s * (.185 - i * .004), .06 - i * .04, .03, .02], [s * (.2 - i * .006), .02 - i * .04, -.09, .032], [s * (.185 - i * .01), .0 - i * .038, -.2 + i * .02, .006]], { ...S, k: .004, n: 6 })); const H = [[0, -.052], [-.04, -.012], [-.056, .018], [-.048, .042], [-.026, .048], [0, .026], [.026, .048], [.048, .042], [.056, .018], [.04, -.012]]; b.x(AM, [s * .128, .085, .145], H.map(v => v.map(q => q * 1.35)), .05, { k: .003, r: [0, s * .85, 0], m: 'liso' }).x(VM, [s * .131, .085, .15], H, .06, { k: .003, r: [0, s * .85, 0], m: 'liso' }); for (const [x, y, z, c] of [[.1, -.06, .19, AM], [.055, -.1, .215, '#fff6e2'], [.15, -.02, .12, '#fff6e2'], [.06, .0, .23, AM]]) b.e(c, [s * x, y, z], .016, { op: TINTA, e: .004 }); } }, .0113);
-  p.barro('cab', 'glocb', b => { b.t(K, [[0, -.14, -.05, .13], [0, .02, .0, .115], [0, .17, .02, .1], [0, .29, .04, .098]], { ...S, k: .02, n: 6 }); for (let j = 0; j < 3; j++) for (let i = 0; i < 13; i++) { const a = (i + (j % 2) * .5) / 13 * 6.283, y = .2 - j * .085, R = .085 + j * .018; b.c([AM, '#e0701c', '#c9421c'][j], [Math.cos(a) * R, y + .03, .015 + Math.sin(a) * R - j * .01], [Math.cos(a) * (R + .035), y - .06, .015 + Math.sin(a) * (R + .035) - j * .012], .025, .006, { ...S, k: .006 }); }
-    b.e(K, [0, .335, .05], [.1, .098, .1], { ...S, k: .02 }).c(K, [-.06, .375, .105], [.06, .375, .105], .022, .022, { ...S, k: .02 }); b.x(VM, [0, .44, .035], [[-.1, -.07], [-.13, .0], [-.15, .065], [-.1, .06], [-.075, .12], [-.04, .075], [-.005, .14], [.03, .08], [.075, .11], [.085, .03], [.1, -.06]].map(([x, y]) => [-x, y]), .05, { k: .012, r: [0, 1.571, 0], m: 'liso' }); for (const s of [-1, 1]) { b.c(VM, [s * .022, .275, .13], [s * .028, .205, .145], .022, .03, { k: .01, m: 'liso' }).e('#fff2d0', [s * .062, .345, .1], [.034, .036, .034], { m: 'olho', k: .002 }).e('#1a0c08', [s * .066, .342, .13], [.014, .018, .02], { op: TINTA, e: .003, m: 'olho' }).e('#ffffff', [s * .06, .352, .134], [.006, .006, .01], { op: TINTA, e: .002, m: 'olho' }).p(K2, [s * .062, .345, .1], .04, [-s * .7, 1, .1], .008, { ...S, k: .003 }).t(AM, [[s * .02, .358, .145, .011], [s * .065, .388, .13, .014], [s * .11, .408, .08, .005]], { ...S, k: .004 }); } b.c(LJ, [0, .318, .11], [0, .296, .225], .046, .006, { m: 'osso', k: .006 }).c(escu(LJ, .3), [0, .288, .11], [0, .272, .18], .03, .008, { m: 'osso', k: .004 }); }, .0096);
-  p.barro('rabo', 'glorb', b => { ['m', AM, T => mix(T.m, T.l, .5), '#2fae74', 'm', AM, '#e0701c', 'm', '#2fae74'].forEach((c, i) => { const a = (i - 4) * .2, h = .36 + (4 - Math.abs(i - 4)) * .035, x = Math.sin(a), q = i % 2 * .03; b.t(c, [[x * .03, 0, 0, .03], [x * h * .45, h * .62, -.07 - q, .052], [x * h * .95, h * 1.0, -.2 - q, .056], [x * h * 1.25, h * .86, -.36 - q, .038], [x * h * 1.35, h * .58, -.42 - q, .006]], { ...S, k: .005, n: 9 }); b.t(typeof c === 'string' && c[0] === '#' ? clr(c, .45) : eqp('l', .25), [[x * h * .45, h * .62 + .04, -.06 - q, .006], [x * h * .95, h * 1.0 + .05, -.2 - q, .008], [x * h * 1.28, h * .88 + .03, -.385 - q, .004]], { op: TINTA, e: .008, n: 6 }); }); });
   return p.fim();
 } });
 
