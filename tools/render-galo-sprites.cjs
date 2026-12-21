@@ -1,7 +1,10 @@
-/* Offline sprite renderer: projects the exact game's rigged Three.js meshes.
+/* Historical revision-2 sprite renderer: projects the fallback game's rigged Three.js meshes.
  * No browser/GPU needed. Outputs premultiplied-sample antialiased RGBA atlases.
- * Usage: node tools/render-galo-sprites.cjs (ImageMagick 'magick' required). */
+ * Historical reference only; run with --legacy to export into a temporary directory.
+ * Use Blender render-galo-hd.py + pack-galo-hd.py for active assets. */
 const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path'),cp=require('node:child_process');
+if(!process.argv.includes('--legacy'))throw Error('Use render-galo-hd.py for current sprites; --legacy exports old artwork to a temporary directory.');
+const legacyDir=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'galo-legacy-'));
 const THREE=require('../three.min.js'), A=require('../assets/sprites/galo/layout.js');
 const root=path.join(__dirname,'..'),src=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const find=(a,b)=>{const i=src.indexOf(a),j=src.indexOf(b,i);if(i<0||j<0)throw Error(a);return src.slice(i,j)};
@@ -66,5 +69,5 @@ const modes=process.argv.includes('--blue-only')?[0]:[0,1];
 for(const tm of modes){
   const atlas=Buffer.alloc(aw*ah*4),model=rig.faz('galo',tm),poses=states(),t0=Date.now();
   for(let d=0;d<A.directions;d++){for(let c=0;c<poses.length;c++)render(model,d,poses[c],atlas,c);console.log('Equipa '+tm+' — direção '+(d+1)+'/16');}
-  const out=path.join(root,A.files[tm]);cp.execFileSync('magick',['-size',aw+'x'+ah,'-depth','8','rgba:-','-define','webp:lossless=true','-define','webp:method=4',out],{input:atlas,maxBuffer:10*1024*1024});console.log(out,fs.statSync(out).size,'bytes /',((Date.now()-t0)/1000).toFixed(1),'s');
+  const out=path.join(legacyDir,path.basename(A.files[tm]));cp.execFileSync('magick',['-size',aw+'x'+ah,'-depth','8','rgba:-','-define','webp:lossless=true','-define','webp:method=4',out],{input:atlas,maxBuffer:10*1024*1024});console.log(out,fs.statSync(out).size,'bytes /',((Date.now()-t0)/1000).toFixed(1),'s');
 }

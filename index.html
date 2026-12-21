@@ -160,7 +160,7 @@ dl{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0;text-align:left}d
 <div class="veu" id="veu" hidden><div class="cx" id="cx" role="dialog" aria-modal="true"></div></div>
 
 <script src="config.js"></script>
-<script src="assets/sprites/galo/layout.js"></script>
+<script src="assets/sprites/galo/layout.js?v=3"></script>
 <script>
 // ---------- Só na versão do site: grupos por código, sem contas. Faz o papel da sala e da tabela que o Claude dá ----------
 (() => {
@@ -2769,7 +2769,7 @@ function loop(ts) {
   } else { now += dt; if (!CALM && !vista && $('cena').getBoundingClientRect().bottom > 0) hero(); }
 }
 menu();
-GaloSprites.load().then(ok=>{
+GaloSprites.load('',matchMedia('(max-width: 700px)').matches || (navigator.deviceMemory && navigator.deviceMemory<=4)).then(ok=>{
   if(!ok)return;
   ART.galo=cardArt(CB.galo,240,312).toDataURL('image/jpeg',.9);
   avEstilo();

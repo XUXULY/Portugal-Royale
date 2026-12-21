@@ -38,14 +38,16 @@ O [conceito inicial](../assets/concepts/galo-de-briga.png) foi rejeitado e fica 
 
 **Testes automáticos locais:** `node tests/galo-regression.cjs` (colocação, custo, deslocação, pontes, alvos e cadência), `node tests/galo-model.cjs` (geometria de ambas as equipas, poses e fallback 2D). Validação visual adicional da malha em cinco poses/ângulos. O teste multijogador depende de um servidor próprio, ainda por configurar.
 
-### Sprites animados — revisão 2
+### Sprites animados — revisão 3 (HD)
 
-O desenho lateral anterior foi substituído em batalha por folhas de sprites pré-renderizadas do modelo 3D, em ambos os modos gráficos. Cada equipa tem 384 fotogramas (16 direções × 24 poses), com 12 de marcha, 4 de repouso e 8 de ataque por direção. As 16 orientações cobrem os 360° em passos de 22,5°, sem espelhar a mesma imagem. A marcha foi ajustada para alternar a pata de apoio e a pata que avança, com menor salto.
+A revisão 2 introduziu as 16 direções e as animações de marcha, repouso e bicada. A revisão 3 conserva os mesmos 12 + 4 + 8 fotogramas, cadência, articulações e orientação, redesenhando por completo a escultura. O novo modelo é original, com volumes de porcelana arredondados, cauda de plumas curvas, crista e bico esculpidos, olhos de âmbar, coração e flores de esmalte, materiais físicos e iluminação de estúdio. Os reflexos, sombras e oclusão são renderizados offline em Blender/Cycles. Nenhum ângulo é espelhado.
 
-- [Laboratório de animação](../galo.html): selecionar ângulo, equipa, animação, velocidade ou rotação automática.
-- [Equipa azul](../assets/sprites/galo/azul.webp) e [equipa vermelha](../assets/sprites/galo/vermelho.webp): folhas WebP transparentes de 3264 × 2304 píxeis.
-- `node tools/render-galo-sprites.cjs`: regenera as folhas a partir da malha articulada e valida que nenhum fotograma está cortado. Requer Node.js e ImageMagick.
-- `node tests/galo-sprites.cjs`: valida os índices das 16 direções, a sequência de marcha, a precedência do ataque e dimensões dos ficheiros. As estatísticas mantêm-se.
+- [Laboratório de animação](../galo.html): vista HD, escolher direção, equipa, animação, velocidade ou rotação automática.
+- [Equipa azul HD](../assets/sprites/galo/azul-hd.webp) e [equipa vermelha HD](../assets/sprites/galo/vermelho-hd.webp): atlas transparentes de 6528 × 4608, células de 272 × 288 (4× os píxeis da revisão 2).
+- Folhas compactas (3264 × 2304) derivadas do mesmo modelo HD para reduzir a memória nos dispositivos móveis; o desenho e as animações não mudam.
+- Fonte da escultura e renderização: `blender -b -t 9 --python tools/render-galo-hd.py`; adicionar `-- --preview` para renderizar apenas a folha de estudo. Depois `python tools/pack-galo-hd.py` (Pillow) empacota e valida todos os fotogramas, sem cortes.
+- `node tests/galo-sprites.cjs` valida as sequências e as dimensões das duas resoluções; `node tests/galo-regression.cjs` valida combate e movimento. O modelo anterior permanece somente como fallback até as folhas carregarem.
+- Revisão limitada ao Galo de Barcelos. Não altera o custo, vida, velocidade, dano, alvos, nem torna o jogo dependente de Blender: o navegador apenas desenha imagens pré-renderizadas.
 
 ## Processo de cada unidade
 
