@@ -1,22 +1,22 @@
-# Portugal Royale
+# Portugal Royale — desenvolvimento independente
 
-Duelo de torres com cartas e personagens do folclore português. Joga-se no browser, sozinho ou contra amigos, sem conta nem instalação.
+Jogo de estratégia e duelo de torres inspirado no folclore português. Esta cópia de desenvolvimento parte da pasta Portugal-Royale do projeto [Jardim-Magico](https://github.com/hunderburn39-beep/Jardim-Magico/tree/main/Portugal-Royale). O primeiro commit conserva os ficheiros importados.
 
-Endereço: https://hunderburn39-beep.github.io/Jardim-Magico/Portugal-Royale/
+## Iniciar localmente
 
-## Jogar com amigos
+1. Na raiz, executar `python3 -m http.server 8000`.
+2. Abrir http://localhost:8000 no browser. A campanha e as batalhas contra o computador não precisam do servidor.
+3. Para testar as salas locais, noutra consola, executar `cd servidor && npm ci && npm start`. O servidor usa a porta 8787; o cliente tenta ligar quando servido por localhost ou 127.0.0.1.
 
-Em **Contra um amigo**, toca em **Convidar amigos** e envia o link. Quem o abrir entra no mesmo grupo (código de 5 letras ou números, até 16 pessoas).
-Cada grupo tem os seus torneios. O progresso fica guardado em cada aparelho.
+## Serviços online
 
-## Batalhar e classificação
+A configuração está em `config.js`. Os serviços originais de produção não são contactados pela cópia. Para ativar o modo online numa publicação independente, configurar o novo servidor WebSocket, as origens permitidas e, se necessário, o serviço de contas e respetivos identificadores OAuth. Nenhuma base de dados, sessão ou credencial de produção foi copiada. Os dados locais do browser têm um prefixo separado.
 
-O botão **Batalhar** procura primeiro outra pessoa ligada, de qualquer grupo. Se ninguém aceitar em poucos segundos, a batalha é contra o computador, e quem chegar entretanto pode ser convidado a meio.
-Todas estas batalhas, os duelos com amigos e os torneios mexem nos pontos da classificação, que é uma só para todos. Ganhar a quem tem mais pontos vale mais. A campanha e o modo de dois no mesmo aparelho não contam.
+## Arte e personagens
 
-## O que está aqui
+- `assets/concepts/`: propostas gráficas para aprovação, não modelos 3D finais.
+- `docs/personagens.md`: inventário de personagens e plano de renovação.
+- `index.html`: contém regras, modelos 3D articulados, versões 2D e animações existentes; os parâmetros de combate continuam intactos.
+- `servidor/`: código de salas e contas importado. Não foi publicado.
 
-- `index.html` e os ficheiros ao lado: o jogo completo. O workflow `.github/workflows/publicar-3-jogos.yml` copia esta pasta para o GitHub Pages sempre que algo muda aqui no ramo `main`.
-- O servidor das salas está em `../Ponte-Brava/servidor` (nome antigo do jogo). Corre no Render (serviço `ponte-brava-salas`, plano grátis) e não guarda dados em disco: a classificação vive em memória e os jogadores trazem-na de volta, assinada pelo servidor, quando ele acorda. Só aceita ligações vindas dos endereços indicados na variável `ORIGENS`.
-
-No plano grátis o servidor adormece ao fim de 15 minutos sem ninguém e demora cerca de um minuto a acordar. O jogo contra o computador não precisa dele.
+As imagens de conceito não serão introduzidas no combate como substituto de modelos animados. Os modelos serão refeitos por personagem, após aprovação visual e testes.
