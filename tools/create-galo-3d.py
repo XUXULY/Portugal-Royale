@@ -573,31 +573,81 @@ for mesh,g in parts:
         for v in mesh.vertices:v.co.y*=.88;v.co.z*=.90
         mesh.update()
 
-# Strong rooster legs with natural taper and broad three-toed feet.
-# Golden glazed shanks have very shallow sculpted relief; claws have their
-# own amber color but feel made out of the same porcelain as the bill.
+# Seamless sculpted ceramic legs: each gold leg, heel and three toes is
+# a single manifold surface. Bake deformation targets so ankle and toe
+# animation can bend the continuous sculpt without detached geometry.
+leg_sculpts={}
+foot_origin=Vector((0,-.008,-.339))
 for tag in ('left','right'):
     loft('Rounded feathered thigh',tag,[(0,.012,.042,.101,.117),(0,.018,-.044,.096,.096),
      (0,-.018,-.106,.076,.077),(0,-.033,-.157,.054,.051)],black,N=58,sub=11)
-    shank=loft('Smooth stout golden ceramic shank',tag,[(0,-.033,-.132,.051,.047),
-       (0,-.047,-.176,.059,.052),(0,-.038,-.224,.052,.045),
-       (0,-.018,-.282,.044,.040),(0,-.008,-.323,.052,.043),
-       (0,-.008,-.339,.056,.046)],gold,N=92,sub=23)
-    ft=tag+'_foot'
-    ell('Rounded broad connected foot joint',ft,(0,.022,-.005),(.079,.063,.042),gold,N=76,M=46)
-    for k,(x,y) in enumerate([(-.083,.112),(0,.137),(.083,.112)]):
-        tg=tag+'_toe_'+str(k)
-        loft('Plump rounded cartoon ceramic toe',tg,[(x*.16,.014,-.012,.037,.030),
-          (x*.40,.048,-.015,.040,.035),(x*.70,y-.038,-.020,.039,.034),
-          (x*.91,y-.016,-.021,.031,.029),(x,y,-.023,.018,.021),
-          (x,y+.009,-.027,.007,.010)],gold,N=88,sub=18)
-        # Nail is rounded and seated inside the toe tip (no sharp talon).
-        # The same amber porcelain with a gently raised rounded enamel edge.
-        ell('Rounded integrated nail accent',tg,(x,y-.003,-.012),(.0178,.0135,.015),nail,rx=-.26,N=64,M=40)
-    loft('Small rounded rear toe',ft,[(0,.006,-.013,.028,.025),
-         (-.010,-.038,-.023,.023,.021),(-.016,-.069,-.029,.013,.013),
-         (-.017,-.078,-.031,.003,.005)],gold,N=52,sub=12)
-    loft('Rounded rear nail',ft,[(-.016,-.070,-.021,.010,.009),(-.018,-.079,-.027,.007,.008),(-.019,-.083,-.033,.002,.003)],nail,N=36,sub=10)
+    start=len(parts)
+    loft('Smooth thickening ceramic shank',tag,[(0,-.033,-.122,.053,.047),
+       (0,-.047,-.166,.061,.055),(0,-.040,-.218,.059,.051),
+       (0,-.023,-.271,.051,.046),(0,-.009,-.317,.059,.054),
+       (0,.002,-.345,.065,.050),(0,.009,-.362,.045,.028),
+       (0,.010,-.373,.008,.006)],gold,N=88,sub=22)
+    ell('Broad sculpted heel and foot',tag,(0,.022,-.005),(.073,.073,.043),gold,N=80,M=52)
+    for k,(x,y) in enumerate([(-.105,.122),(0,.154),(.105,.122)]):
+        # The card shows stout, softly splayed, fully rounded digits, rather
+        # than thin bird claws, with no contrasting separate nail pieces.
+        loft('Soft rounded toe'+str(k),tag,[(x*.13,.012,-.005,.040,.034),
+          (x*.36,.049,-.009,.043,.039),(x*.67,y-.045,-.015,.035,.038),
+          (x*.92,y-.018,-.017,.030,.034),(x,y,-.021,.024,.029),
+          (x*1.03,y+.012,-.024,.012,.018),(x*1.035,y+.018,-.024,.001,.002)],
+          gold,N=80,sub=16)
+    loft('Discrete rounded rear digit',tag,[(0,.000,-.009,.030,.030),
+         (-.010,-.032,-.017,.025,.024),(-.019,-.059,-.023,.018,.019),
+         (-.026,-.074,-.025,.001,.002)],gold,N=52,sub=14)
+    # Fuse the volume in ankle-local space and smooth away Boolean/voxel
+    # junctions. Keep the approved feathered upper thigh separate.
+    volumes=[]
+    for i,(mesh,g) in enumerate(parts[start:]):
+        if i>0:
+            for v in mesh.vertices:v.co+=foot_origin
+        clean_closed(mesh)
+        obj=bpy.data.objects.new('Temp fused leg volume',mesh)
+        scene.collection.objects.link(obj)
+        volumes.append(obj)
+    del parts[start:]
+    bpy.ops.object.select_all(action='DESELECT')
+    for obj in volumes:obj.select_set(True)
+    bpy.context.view_layer.objects.active=volumes[0]
+    bpy.ops.object.join()
+    obj=bpy.context.object
+    obj.name=tag.capitalize()+'SeamlessLeg'
+    obj.data.remesh_voxel_size=.0022
+    bpy.ops.object.voxel_remesh()
+    smooth=obj.modifiers.new('Organic fused transitions','SMOOTH');smooth.factor=.85;smooth.iterations=18
+    bpy.ops.object.modifier_apply(modifier=smooth.name)
+    # Retain curved silhouette while reducing morph-target GPU cost.
+    dec=obj.modifiers.new('Game-ready continuous sculpt','DECIMATE');dec.ratio=.30
+    bpy.ops.object.modifier_apply(modifier=dec.name)
+    # The final mesh is a single closed surface, with smooth normals at the
+    # shank, ankle, and the webbing between the toes.
+    obj.data.materials.clear();obj.data.materials.append(gold)
+    for f in obj.data.polygons:f.use_smooth=True
+    # Smooth interpolation over the ankle and progressively along the toes.
+    # Each target includes both motions, avoiding additive joint gaps.
+    def ss(t):
+        t=max(0.,min(1.,t))
+        return t*t*(3.-2.*t)
+    def bent(p,angle,curl):
+        q=p-foot_origin
+        toe_weight=ss((q.y-.042)/.075)
+        # Uniform toe curling, with a slight reduction for either outer toe.
+        curl*=toe_weight*(1.-.09*ss(abs(q.x)/.08))
+        toe_pivot=Vector((0,.042,-.010))
+        q=toe_pivot+Matrix.Rotation(-curl,3,'X')@(q-toe_pivot)
+        ankle_weight=1.-ss((p.z-foot_origin.z-.005)/.11)
+        return foot_origin+Matrix.Rotation(angle*ankle_weight,3,'X')@q
+    obj.shape_key_add(name='Basis',from_mix=False)
+    for name,angle,curl in [('AnkleBack',-.65,0),('AnkleForward',.65,0),
+                            ('Curl',0,.30),('BackCurl',-.65,.30),('ForwardCurl',.65,.30)]:
+        key=obj.shape_key_add(name=name,from_mix=False)
+        for i,v in enumerate(obj.data.vertices):key.data[i].co=bent(v.co,angle,curl)
+        key.value=0.
+    leg_sculpts[tag]=obj
 
 # Rig hierarchy and baked mesh layout.
 def joint(name,parent=None,loc=(0,0,0),rz=0):
@@ -612,6 +662,7 @@ joints={'body':body,'head':head,'tail':joint('Tail',body,(0,-.27,.11)),
 for tag,s in [('left',-1),('right',1)]:
     capname=tag.capitalize()
     joints[tag]=joint(capname+'Leg',rig,(s*.139,.006,.384))
+    leg_sculpts[tag].parent=joints[tag]
     joints[tag+'_foot']=joint(capname+'Foot',joints[tag],(0,-.008,-.339))
     for k,x in enumerate((-.083,0,.083)):
         tg=tag+'_toe_'+str(k)

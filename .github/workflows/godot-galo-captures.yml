@@ -30,7 +30,9 @@ jobs:
           LIBGL_ALWAYS_SOFTWARE: "1"
         run: |
           mkdir -p "$RUNNER_TEMP/galo-captures"
-          xvfb-run -a -s '-screen 0 1280x800x24' "$GODOT" --path godot --rendering-method gl_compatibility --audio-driver Dummy --script res://tests/capture_galo.gd -- "$RUNNER_TEMP/galo-captures"
+          extra=()
+          if [[ "$GITHUB_REF_NAME" == "galo-v10-feet" ]]; then extra+=(--feet-only); fi
+          xvfb-run -a -s '-screen 0 1280x800x24' "$GODOT" --path godot --rendering-method gl_compatibility --audio-driver Dummy --script res://tests/capture_galo.gd -- "$RUNNER_TEMP/galo-captures" "${extra[@]}"
       - uses: actions/upload-artifact@v4
         with:
           name: Capturas-Godot-4.8

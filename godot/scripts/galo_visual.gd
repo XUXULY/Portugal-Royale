@@ -21,6 +21,7 @@ var ribbon_meshes: Array[MeshInstance3D] = []
 var wings: Array[Node3D] = []
 var feet: Array[Node3D] = []
 var toes: Array[Node3D] = []
+var leg_sculpts: Array[MeshInstance3D] = []
 var eyes: Array[Node3D] = []
 var lids: Array[Node3D] = []
 var brows: Array[Node3D] = []
@@ -49,6 +50,7 @@ func _ready() -> void:
 	for side in ["Left", "Right"]:
 		wings.append(model.find_child(side+"Wing", true, false) as Node3D)
 		feet.append(model.find_child(side+"Foot", true, false) as Node3D)
+		leg_sculpts.append(model.find_child(side+"SeamlessLeg", true, false) as MeshInstance3D)
 		for k in range(3):
 			toes.append(model.find_child(side+"Toe"+str(k), true, false) as Node3D)
 		eyes.append(model.find_child(side+"Eye", true, false) as Node3D)
@@ -59,7 +61,7 @@ func _ready() -> void:
 		ribbon_meshes.append(ribbon_end.find_child("Ribbon"+side+"Cloth", true, false) as MeshInstance3D)
 	ribbon_meshes.append(ribbon)
 	assert(rig and body and head and tail and left_leg and right_leg and ribbon and jaw and wattles and comb, "Galo: missing rig joint")
-	for joint in wings+feet+toes+eyes+lids+brows+ribbon_ends:
+	for joint in wings+feet+toes+eyes+lids+brows+ribbon_ends+leg_sculpts:
 		assert(joint != null, "Galo: missing facial/body articulation")
 	_apply_porcelain()
 	set_team(team)
@@ -215,3 +217,21 @@ func pose(state: String, t: float) -> void:
 		var curl := 0.30 * maxf(0.0,-cos(w)*signum) if walk else 0.0
 		for k in range(3):
 			toes[i*3+k].rotation.x = -curl*(1.0-0.09*abs(k-1))
+		_deform_leg(i, feet[i].rotation.x, curl)
+
+# Interpolate a grid of ankle/curl morphs on the continuous leg surface.
+# Each pose includes the ankle and toe interactions; no disconnected toes.
+func _deform_leg(index: int, ankle: float, curl: float) -> void:
+	var mesh := leg_sculpts[index]
+	var a := clampf(absf(ankle)/0.65,0.0,1.0)
+	var c := clampf(curl/0.30,0.0,1.0)
+	var forward := ankle >= 0.0
+	for k in range(mesh.get_blend_shape_count()):
+		var weight := 0.0
+		match str((mesh.mesh as ArrayMesh).get_blend_shape_name(k)):
+			"AnkleBack": weight = a*(1.0-c) if not forward else 0.0
+			"AnkleForward": weight = a*(1.0-c) if forward else 0.0
+			"Curl": weight = (1.0-a)*c
+			"BackCurl": weight = a*c if not forward else 0.0
+			"ForwardCurl": weight = a*c if forward else 0.0
+		mesh.set_blend_shape_value(k,weight)

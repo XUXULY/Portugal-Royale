@@ -32,6 +32,18 @@ func _capture() -> void:
 		["detalhe-cauda",0,"idle",0.0,-1.55,"tail"],
 		["detalhe-bico-palpebra",0,"idle",0.0,-1.63,"face"],
 		["detalhe-piscar",0,"idle",0.0,-1.63,"face",3.50]]
+	if "--feet-only" in args:
+		poses = [
+			["repouso-azul",0,"idle",0.0,-1.63],
+			["repouso-vermelho",1,"idle",0.0,-1.63],
+			["marcha-azul",0,"walk",PI/2,-1.63],
+			["bicada-azul",0,"attack",0.22,-1.63],
+			["frente-azul",0,"idle",0.0,-2.57],
+			["perfil-vermelho",1,"idle",0.0,-0.98],
+			["costas-azul",0,"idle",0.0,0.65],
+			["detalhe-patas",0,"idle",0.0,-1.63,"feet"],
+			["detalhe-patas-frente",0,"idle",0.0,-2.57,"feet"],
+			["detalhe-patas-marcha",0,"walk",PI,-1.63,"feet"]]
 	for p in poses:
 		lab.galo.set_team(p[1])
 		lab.galo.rotation.y=p[4]

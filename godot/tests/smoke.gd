@@ -120,6 +120,15 @@ func _test() -> void:
 	check(model.left_leg.rotation.x<prev and model.right_leg.rotation.x>0,"alternating walk")
 	model.pose("walk",PI)
 	check(absf(model.toes[0].rotation.x)>0.20,"toe flex during walking")
+	var morphs_ok := model.leg_sculpts.size()==2
+	for leg in model.leg_sculpts:
+		morphs_ok = morphs_ok and leg.get_blend_shape_count()==5 and leg.mesh.get_surface_count()==1
+		var active := 0.0
+		for k in range(leg.get_blend_shape_count()):
+			active += leg.get_blend_shape_value(k)
+		morphs_ok = morphs_ok and active >= 0.0 and active <= 1.001
+	check(morphs_ok and model.leg_sculpts[0].get_blend_shape_value(2)>0.20,"seamless golden legs use actual ankle/toe morphs")
+
 	model.pose("attack",0.22)
 	check(model.head.rotation.x < -0.5,"peck head animation")
 	check(model.jaw.rotation.x < -0.2 and absf(model.wings[0].rotation.z)>0.08,"beak and wing movements during attack")
