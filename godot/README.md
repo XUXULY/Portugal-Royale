@@ -13,9 +13,9 @@ Versão nativa em 3D, em desenvolvimento. A versão web anterior continua dispon
 
 ## Conteúdo da primeira fase
 
-- Galo de Barcelos, revisão 7: anatomia de ave mais natural, peito e dorso alongados, crista contínua encaixada no crânio e solidária com a cabeça, cauda de penas curvas, asas com relevos de penas, canelas, dedos e garras. Preto brilhante e ornamentos de Barcelos; acabamento de porcelana, não uma estátua.
+- Galo de Barcelos, revisão 8: escultura cartoon de alta definição baseada na carta, peito e dorso arredondados, crista contínua encaixada no crânio e solidária com a cabeça, cauda de penas curvas, asas com relevos de penas, canelas, dedos e garras. Preto brilhante e ornamentos de Barcelos; acabamento de porcelana, não uma estátua.
 - Olhos encaixados com abertura amendoada, íris âmbar radial e movimento das pupilas, pálpebras e sobrancelhas. Bico, barbela, pescoço, asas, respiração, cauda, pernas, tornozelos e dedos animados. Lenço de tecido com dobras, nó, pontas animadas, UV, albedo e mapa normal de tecido; apenas a cor do lenço muda entre equipas. Rotação 360° contínua, sem sprites.
-- A ilustração original já aparece na carta de colocação. A geometria tem níveis de detalhe gerados pelo importador do Godot; é necessário validar o desempenho em hardware real.
+- A ilustração original já aparece na carta de colocação. A malha conserva a geometria detalhada, sem simplificação automática nesta fase; é necessário medir desempenho antes de aumentar o número de tropas.
 - Arena 3D com pontes, rio, castelos e torres protótipo; duas equipas, IA local, energia, duração, pontuação, reinício e vitória.
 - Estatísticas mantidas: 600 de vida, 90 de dano, 2 de custo, 2 casas/segundo, 1 golpe/segundo.
 - Logótipo do projeto mantido.
@@ -40,13 +40,22 @@ O modo headless não valida o aspeto renderizado pelo GPU. A revisão 6 foi impo
 ```bash
 godot --path godot --rendering-method gl_compatibility --script res://tests/capture_galo.gd
 ```
-O script guarda oito capturas reais (três de detalhe da crista) em `user://galo-captures` e recusa produzir imagens no modo headless. O workflow `godot-galo-captures.yml` foi preparado para testar e gerar as mesmas capturas com o Godot 4.8 no GitHub Actions, usando um ecrã virtual. A produção dos artefactos depende da execução bem-sucedida do workflow.
+O script guarda treze capturas reais (incluindo pormenores de crista, corpo, lenço, patas e cauda) em `user://galo-captures` e recusa produzir imagens no modo headless. O workflow `godot-galo-captures.yml` foi preparado para testar e gerar as mesmas capturas com o Godot 4.8 no GitHub Actions, usando um ecrã virtual. A produção dos artefactos depende da execução bem-sucedida do workflow.
 
 ## Regenerar a escultura
 
 O modelo GLB está versionado em `assets/galo.glb`. A partir da raiz do repositório, o script fonte Blender gera a malha:
 ```bash
-python tools/make-fabric-material.py
-blender -b --python tools/create-galo-3d.py -- --preview
+python tools/make-galo-materials.py
+blender -b --python tools/create-galo-3d.py
 ```
-A opção `--preview` também renderiza cinco vistas de estudo offline em Blender, **que não são capturas do Godot e não validam a iluminação no jogo**. As antigas vistas em `docs/previews/` pertencem à revisão 5 e são apenas estudos históricos. Para as folhas da versão web anterior, usar `tools/render-galo-hd.py` e `tools/pack-galo-hd.py`.
+O jogo aplica os mapas PBR no Godot; uma pré-visualização do Blender não representa integralmente os materiais do motor. As únicas capturas de validação são as produzidas pelo laboratório do Godot. As antigas vistas em `docs/previews/` pertencem à revisão 5 e são apenas estudos históricos. Para as folhas da versão web anterior, usar `tools/render-galo-hd.py` e `tools/pack-galo-hd.py`.
+
+
+## Revisão 8 — acabamento
+
+- A imagem da carta é a referência de estilo cartoon e a ilustração permanece inalterada.
+- Mapas separados para porcelana dielétrica, esmalte pintado das asas, íris texturizadas e tecido entrançado; a fita não tem verniz nem metal.
+- Geometria do crânio com cavidades dos olhos, crista enraizada, narinas modeladas, bainhas do lenço, cinco penas maiores da cauda, pés articulados.
+- Testes: 42 superfícies com mapas de esmalte, duas asas com arte UV integrada, duas íris independentes, lenço mate, nove secções da ligação crista/crânio e 183 poses sem separação da crista; testes de combate aprovados.
+- Capturas reais em [docs/godot-captures](../docs/godot-captures/). A aparência pode variar entre GPUs; a aprovação global do design pelo utilizador e o perfil de desempenho permanecem pendentes.

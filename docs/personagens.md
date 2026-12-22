@@ -6,7 +6,7 @@ Direção visual proposta: personagens 3D cartoon estilizados, com volumes expre
 
 | Unidade | ID | Estado |
 |---|---|---|
-| Galo de Barcelos | galo | Revisão 7 Godot (crista encaixada no crânio); a aguardar aprovação visual no motor |
+| Galo de Barcelos | galo | Revisão 8 Godot (personagem cartoon baseado na carta, esmalte e tecido); a aguardar aprovação visual final |
 | Caretos | careto | Por recriar |
 | Besteiros | besteiro | Por recriar |
 | Andorinhas | andorinha | Por recriar |
@@ -30,7 +30,7 @@ Também existem Moinho de Guerra, torres, castelo e cartas de feitiço (Foguetó
 
 ## Primeiro personagem: Galo de Barcelos
 
-Modelo original de cerâmica portuguesa: corpo negro esmaltado, crista e barbilhão vermelhos, bico e patas dourados, coração vermelho em ambos os lados, flores, folhas e pintas tradicionais. Cauda alta de leque esculpida; uma fita em tecido no pescoço distingue a equipa azul da vermelha; as patas são douradas em ambas. Não foi utilizada uma imagem estática para representar a unidade: a malha tridimensional possui articulações nas patas, cabeça, corpo e cauda, e a carta é gerada a partir do próprio modelo. O modo 2D tem um desenho equivalente.
+Modelo original de cerâmica portuguesa: corpo negro esmaltado, crista e barbilhão vermelhos, bico e patas dourados, coração vermelho em ambos os lados, flores, folhas e pintas tradicionais. Cauda alta de leque esculpida; uma fita em tecido no pescoço distingue a equipa azul da vermelha; as patas são douradas em ambas. Não foi utilizada uma imagem estática para representar a unidade: a malha tridimensional possui articulações nas patas, cabeça, corpo e cauda, e a carta usa a ilustração original como referência visual. O modo 2D tem um desenho equivalente.
 
 O [conceito inicial](../assets/concepts/galo-de-briga.png) foi rejeitado e fica apenas como arquivo.
 
@@ -87,3 +87,12 @@ Importação e testes de comportamento em Godot 4.8 passaram, incluindo a presen
 ### Revisão 7 — ligação da crista ao crânio
 
 A crista vermelha foi reconstruída como uma peça contínua com base projetada sobre a superfície real do crânio, com raízes enterradas e extremidades afuniladas. A articulação da crista deixou de rodar independentemente: acompanha integralmente a cabeça nas animações. O novo teste de geometria verifica nove secções da malha importada, além de 183 poses de repouso, marcha e ataque. Os testes de funcionamento e regras de combate continuam a passar. As capturas de detalhe são produzidas no próprio laboratório do Godot 4.8, não no Blender.
+
+
+### Revisão 8 — personagem cartoon 3D baseado na ilustração da carta
+
+A carta é a referência de design, não um pedido de fotorrealismo. Foram refeitas as proporções, crista solidária com o crânio, olhos com cavidades esculpidas e íris UV, sobrancelhas, bico com narinas esculpidas, barbilhões, peito, cinco penas principais da cauda e patas arredondadas. As asas têm UVs próprias e arte esmaltada integrada, incluindo coração, contorno, pintas e folhas. A porcelana é dielétrica, não metal: albedo com microcrazing, mapas normal e rugosidade, reflexos físicos e ambiente de iluminação panorâmico HDR. O lenço conserva a geometria de duas camadas, bainhas, dobras e nó, com trama, normal map e material mate; a equipa só muda a sua cor.
+
+A revisão foi inspecionada em três iterações de capturas do próprio Godot 4.8 e os testes funcionais passaram. A aproximação à carta continua sujeita a aprovação visual: a imagem de referência é uma única vista e não define a geometria das costas nem todos os ângulos. O modelo continua intencionalmente cartoon, e as estatísticas de combate mantêm-se. O desempenho no hardware dos jogadores ainda não está medido.
+
+[Capturas reais da revisão 8, incluindo ataques e pormenores de materiais](godot-captures/).
