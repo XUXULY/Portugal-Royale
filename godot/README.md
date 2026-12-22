@@ -13,7 +13,7 @@ Versão nativa em 3D, em desenvolvimento. A versão web anterior continua dispon
 
 ## Conteúdo da primeira fase
 
-- Galo de Barcelos, revisão 8: escultura cartoon de alta definição baseada na carta, peito e dorso arredondados, crista contínua encaixada no crânio e solidária com a cabeça, cauda de penas curvas, asas com relevos de penas, canelas, dedos e garras. Preto brilhante e ornamentos de Barcelos; acabamento de porcelana, não uma estátua.
+- Galo de Barcelos, revisão 9: escultura cartoon de alta definição baseada na carta, peito e dorso arredondados, crista contínua encaixada no crânio e solidária com a cabeça, cauda de penas curvas, asas com relevos de penas, patas douradas com dedos arredondados. Preto brilhante e ornamentos de Barcelos; acabamento de porcelana, não uma estátua.
 - Olhos encaixados com abertura amendoada, íris âmbar radial e movimento das pupilas, pálpebras e sobrancelhas. Bico, barbela, pescoço, asas, respiração, cauda, pernas, tornozelos e dedos animados. Lenço de tecido com dobras, nó, pontas animadas, UV, albedo e mapa normal de tecido; apenas a cor do lenço muda entre equipas. Rotação 360° contínua, sem sprites.
 - A ilustração original já aparece na carta de colocação. A malha conserva a geometria detalhada, sem simplificação automática nesta fase; é necessário medir desempenho antes de aumentar o número de tropas.
 - Arena 3D com pontes, rio, castelos e torres protótipo; duas equipas, IA local, energia, duração, pontuação, reinício e vitória.
@@ -36,11 +36,11 @@ godot --headless --editor --import
 godot --headless --script res://tests/smoke.gd
 ```
 O teste verifica nove secções de contacto crista/crânio e 183 poses sem separação, importação GLB, articulações corporais e faciais, cor das três peças da fita, piscar, direção do olhar, marcha, bicada, bico e asas, rotatividade, retrato da carta, colocação, energia, torres, regras de travessia das pontes, dano e reinício.
-O modo headless não valida o aspeto renderizado pelo GPU. A revisão 6 foi importada e testada automaticamente no editor Godot 4.8, mas ainda carece da aprovação visual da execução gráfica. O laboratório abre numa vista de três quartos, em repouso, com iluminação equilibrada para evitar a sobre-exposição. O botão **Guardar captura do Godot** guarda a imagem real do viewport (não um render de Blender) e abre a pasta. Pode também executar, a partir da raiz:
+O modo headless não valida o aspeto renderizado pelo GPU. A revisão 9 foi importada e testada automaticamente no Godot 4.8. A aprovação visual global continua pendente. O laboratório abre numa vista de três quartos, em repouso, com iluminação equilibrada para evitar a sobre-exposição. O botão **Guardar captura do Godot** guarda a imagem real do viewport (não um render de Blender) e abre a pasta. Pode também executar, a partir da raiz:
 ```bash
 godot --path godot --rendering-method gl_compatibility --script res://tests/capture_galo.gd
 ```
-O script guarda treze capturas reais (incluindo pormenores de crista, corpo, lenço, patas e cauda) em `user://galo-captures` e recusa produzir imagens no modo headless. O workflow `godot-galo-captures.yml` foi preparado para testar e gerar as mesmas capturas com o Godot 4.8 no GitHub Actions, usando um ecrã virtual. A produção dos artefactos depende da execução bem-sucedida do workflow.
+O script guarda quinze capturas reais (incluindo pormenores de crista, corpo, lenço, bico, pálpebras, piscar, patas e cauda) em `user://galo-captures` e recusa produzir imagens no modo headless. O workflow `godot-galo-captures.yml` foi preparado para testar e gerar as mesmas capturas com o Godot 4.8 no GitHub Actions, usando um ecrã virtual. A produção dos artefactos depende da execução bem-sucedida do workflow.
 
 ## Regenerar a escultura
 
@@ -59,3 +59,13 @@ O jogo aplica os mapas PBR no Godot; uma pré-visualização do Blender não rep
 - Geometria do crânio com cavidades dos olhos, crista enraizada, narinas modeladas, bainhas do lenço, cinco penas maiores da cauda, pés articulados.
 - Testes: 42 superfícies com mapas de esmalte, duas asas com arte UV integrada, duas íris independentes, lenço mate, nove secções da ligação crista/crânio e 183 poses sem separação da crista; testes de combate aprovados.
 - Capturas reais em [docs/godot-captures](../docs/godot-captures/). A aparência pode variar entre GPUs; a aprovação global do design pelo utilizador e o perfil de desempenho permanecem pendentes.
+
+
+## Revisão 9 — pormenores da carta
+
+- Bico de perfil afilado e mandíbula inferior independente, com narinas esculpidas.
+- Pálpebras mais inclinadas e íris parcialmente cobertas, sem remover a animação de piscar.
+- Patas robustas e arredondadas, dedos articulados e pose de repouso assimétrica.
+- Cinco penas individuais em crescente, com flores e folhas sobre a malha.
+- Corpo, lenço, ornamentos das asas, crista e mecânicas mantidos.
+- Capturas do modelo executado no Godot 4.8: [docs/godot-captures](../docs/godot-captures/).

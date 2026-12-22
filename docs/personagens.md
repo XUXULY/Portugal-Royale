@@ -6,7 +6,7 @@ Direção visual proposta: personagens 3D cartoon estilizados, com volumes expre
 
 | Unidade | ID | Estado |
 |---|---|---|
-| Galo de Barcelos | galo | Revisão 8 Godot (personagem cartoon baseado na carta, esmalte e tecido); a aguardar aprovação visual final |
+| Galo de Barcelos | galo | Revisão 9 Godot (bico, olhos, pés e cauda aproximados à referência); a aguardar aprovação visual final |
 | Caretos | careto | Por recriar |
 | Besteiros | besteiro | Por recriar |
 | Andorinhas | andorinha | Por recriar |
@@ -95,4 +95,11 @@ A carta é a referência de design, não um pedido de fotorrealismo. Foram refei
 
 A revisão foi inspecionada em três iterações de capturas do próprio Godot 4.8 e os testes funcionais passaram. A aproximação à carta continua sujeita a aprovação visual: a imagem de referência é uma única vista e não define a geometria das costas nem todos os ângulos. O modelo continua intencionalmente cartoon, e as estatísticas de combate mantêm-se. O desempenho no hardware dos jogadores ainda não está medido.
 
-[Capturas reais da revisão 8, incluindo ataques e pormenores de materiais](godot-captures/).
+As capturas de revisão 8 permanecem no historial Git (commit `7349f164e36e2a11730261afea5a9a41eb2bc30e`).
+
+
+### Revisão 9 — bico, pálpebras, patas e cauda
+
+A partir da comparação direta com a carta, a mandíbula superior foi afilada e o bico inferior acompanha uma linha de boca discreta; as pálpebras superiores inclinam-se para produzir um olhar determinado, conservando a animação de piscar e das pupilas. As patas foram redesenhadas com canelas, pés e três dedos mais robustos e arredondados, com uma pose de repouso assimétrica. As cinco penas da cauda têm curvatura em crescente, pontas distintas e ornamentos sobre as superfícies. Corpo, crista, asas, lenço, materiais e regras de combate foram preservados.
+
+[Capturas reais da revisão 9](godot-captures/) produzidas pelo laboratório do Godot 4.8, incluindo pormenores de bico e pálpebra, piscar, patas e cauda; não são estudos offline. A correspondência visual com a carta continua a ser uma aproximação 3D sujeita à aprovação do utilizador.
