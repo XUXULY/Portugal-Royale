@@ -29,10 +29,13 @@ func _capture() -> void:
 		["crista-bicada",0,"attack",0.22,-1.63,true],
 		["detalhe-corpo-lenco",0,"idle",0.0,-1.63,"body"],
 		["detalhe-patas",0,"idle",0.0,-1.63,"feet"],
-		["detalhe-cauda",0,"idle",0.0,-1.55,"tail"]]
+		["detalhe-cauda",0,"idle",0.0,-1.55,"tail"],
+		["detalhe-bico-palpebra",0,"idle",0.0,-1.63,"face"],
+		["detalhe-piscar",0,"idle",0.0,-1.63,"face",3.50]]
 	for p in poses:
 		lab.galo.set_team(p[1])
 		lab.galo.rotation.y=p[4]
+		lab.galo.expression_clock = p[6] if p.size()>6 else 0.0
 		lab.galo.pose(p[2],p[3])
 		lab.camera.position = Vector3(4.0,2.4,6.2)
 		lab.camera.look_at(Vector3(0,1.18,0))
@@ -47,12 +50,19 @@ func _capture() -> void:
 				"feet":
 					focus = lab.galo.to_global(Vector3(0,0.26,0))
 				"tail":
-					focus = lab.galo.tail.to_global(Vector3(0,0.48,0.38))
+					focus = lab.galo.tail.to_global(Vector3(0,0.46,0.38))
+				"face":
+					focus = lab.galo.head.to_global(Vector3(0,0.305,-0.165))
 				_:
 					focus = lab.galo.head.to_global(Vector3(0,0.39,-0.095))
 			lab.camera.position = focus + Vector3(4.0,1.3,6.2)
 			lab.camera.look_at(focus)
-			lab.camera.size = 1.44 if str(p[5])!="body" else 1.72
+			lab.camera.size = 1.44
+			match str(p[5]):
+				"body": lab.camera.size = 1.72
+				"tail": lab.camera.size = 1.76
+				"feet": lab.camera.size = 1.15
+				"face": lab.camera.size = 0.96
 			lab.camera.h_offset = -0.22
 		await process_frame
 		await RenderingServer.frame_post_draw

@@ -133,27 +133,69 @@ for i,(mesh,group) in enumerate(parts):
 for f in skull.polygons:f.use_smooth=True
 bpy.data.objects.remove(head_obj,do_unlink=True)
 
-# Golden curved bill with a realistic closed resting beak line. Broad root
-# follows the forehead, tapering to the pointed hook rather than a ball.
-bill=loft('Sculpted golden upper bill','head',[(0,.200,.309,.072,.052),(0,.246,.308,.085,.064),
- (0,.290,.294,.070,.054),(0,.330,.271,.039,.037),(0,.363,.241,.011,.014),
- (0,.365,.234,.002,.003)],gold,N=64,sub=14)
-loft('Lower articulating bill','jaw',[(0,.004,.002,.067,.017),(0,.047,-.004,.074,.022),
- (0,.097,-.011,.052,.022),(0,.138,-.008,.015,.009),(0,.146,.002,.002,.003)],ochre,N=56,sub=11)
+# The card has a pointed, low triangular bill with a continuous sloping
+# mouth line, rather than a round upper lump and a protruding lower lip.
+# Shape cross-sections explicitly so both halves share the same mouth edge.
+def sculpt_bill(name,group,ctrl,material,origin=(0,0,0),lower=False):
+    N=96;rows=interp_bill_rows(ctrl,16);vv=[];ff=[]
+    for y,width,top,bottom in rows:
+        width=max(.0014,width)
+        for k in range(N):
+            a=2*pi*k/N;c=cos(a)
+            x=width*sin(a)
+            # Upper half's lower edge is almost flat; the curved top has a
+            # fine longitudinal keel. The lower half is smooth and compact.
+            z=(top+bottom)/2+(top-bottom)/2*c
+            if not lower and c>0:
+                z=(top+bottom)/2+(top-bottom)/2*c**.82
+            vv.append((x-origin[0],y-origin[1],z-origin[2]))
+    for j in range(len(rows)-1):
+        for k in range(N):
+            a=j*N+k;b=(j+1)*N+k
+            ff.append((a,b,(j+1)*N+(k+1)%N,j*N+(k+1)%N))
+    ff.extend([tuple(range(N-1,-1,-1)),tuple((len(rows)-1)*N+i for i in range(N))])
+    mesh=add(name,vv,ff,material,group);clean_closed(mesh);return mesh
+def interp_bill_rows(ctrl,sub):
+    rows=[]
+    for i in range(len(ctrl)-1):
+        a,b,c,d=[ctrl[min(len(ctrl)-1,max(0,k))] for k in (i-1,i,i+1,i+2)]
+        for j in range(sub):
+            t=j/sub
+            rows.append(tuple(.5*(2*b[k]+(-a[k]+c[k])*t+(2*a[k]-5*b[k]+4*c[k]-d[k])*t*t+(-a[k]+3*b[k]-3*c[k]+d[k])*t*t*t) for k in range(4)))
+    return rows+[ctrl[-1]]
+# Forward taper exactly follows the pointed triangular silhouette of the art.
+bill= sculpt_bill('Tapered card upper bill','head',[
+    (.196,.063,.331,.274),(.222,.074,.358,.272),(.251,.071,.354,.269),
+    (.287,.055,.333,.264),(.321,.035,.303,.256),(.349,.015,.270,.251),
+    (.364,.0015,.251,.248)],gold)
+# A separate lower jaw pivots during the bicada. In repose it stays flush
+# beneath the upper bill; its forward edge never looks like a second beak.
+sculpt_bill('Flush articulating lower bill','jaw',[
+    (.207,.060,.281,.244),(.230,.070,.280,.241),(.261,.065,.276,.239),
+    (.291,.049,.272,.239),(.323,.029,.264,.242),(.345,.010,.254,.245),
+    (.353,.0015,.250,.247)],ochre,origin=(0,.212,.253),lower=True)
 clean_closed(bill)
 bill_tree=BVHTree.FromPolygons([v.co.copy() for v in bill.vertices],[tuple(p.vertices) for p in bill.polygons])
 bill_obj=bpy.data.objects.new('Temp golden bill',bill);scene.collection.objects.link(bill_obj)
 for side in (-1,1):
-    x=side*.044;y=.273
-    co,normal,idx,d=bill_tree.ray_cast(Vector((x,y,.6)),Vector((0,0,-1)),1)
+    y=.254;z=.325
+    co,normal,idx,d=bill_tree.ray_cast(Vector((side*.30,y,z)),Vector((-side,0,0)),.6)
     if co is None:raise RuntimeError('Nostril projection missed bill')
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=36,ring_count=24,location=co)
+    normal=normal.normalized()
+    if normal.x*side<0:normal=-normal
+    # Oval nostril is cut into the sloping visible plane, with its dark
+    # interior embedded below the edge, so it remains visible from the side.
+    rot=Vector((0,0,1)).rotation_difference(normal).to_matrix()
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=42,ring_count=26,location=co)
     cutter=bpy.context.object
-    for v in cutter.data.vertices:v.co=Matrix.Rotation(-.23,3,'X')@Vector((v.co.x*.011,v.co.y*.016,v.co.z*.012))
+    for v in cutter.data.vertices:v.co=rot@Vector((v.co.x*.008,v.co.y*.013,v.co.z*.010))
     bpy.context.view_layer.objects.active=bill_obj
     mod=bill_obj.modifiers.new('Nostril indentation','BOOLEAN');mod.operation='DIFFERENCE';mod.solver='EXACT';mod.object=cutter
     bpy.ops.object.modifier_apply(modifier=mod.name);bpy.data.objects.remove(cutter,do_unlink=True)
-    ell('Dark recessed nostril interior','head',(x,y,co.z-.009),(.008,.012,.003),irisouter,rx=-.23,N=44,M=28)
+    mid=co-normal*.007
+    hole=ell('Dark sunken nostril','head',(0,0,0),(.0068,.0108,.0048),irisouter,N=44,M=28)
+    for v in hole.vertices:v.co=mid+rot@v.co
+    hole.update()
     # Longer teardrop wattles with rounded bottoms and narrow rooted top.
     loft('Long teardrop red wattle','wattle',[(side*.023,.001,.025,.020,.023),
        (side*.034,.024,-.009,.030,.037),(side*.043,.025,-.062,.037,.039),
@@ -163,7 +205,7 @@ for side in (-1,1):
 
 bill=bill_obj.data
 for i,(mesh,group) in enumerate(parts):
-    if mesh.name.startswith('Sculpted golden upper bill'):
+    if mesh.name.startswith('Tapered card upper bill'):
         parts[i]=(bill,group);break
 for f in bill.polygons:f.use_smooth=True
 bpy.data.objects.remove(bill_obj,do_unlink=True)
@@ -241,7 +283,7 @@ for tag,side in [('left',-1),('right',1)]:
     socket=tag+'_socket';eye=tag+'_eye';lid=tag+'_lid';brow=tag+'_brow'
     ell('Recessed eye sclera',eye,(0,0,0),(R,R,R),white,N=76,M=46)
     # The iris texture contains the pupil, limbal ring and fine amber fibers.
-    vv=[];ff=[];uv=[];N=88;M=24;theta=.76
+    vv=[];ff=[];uv=[];N=88;M=24;theta=.70
     for j in range(M+1):
         a=theta*j/M
         for i in range(N+1):
@@ -264,7 +306,7 @@ for tag,side in [('left',-1),('right',1)]:
         for i in range(N):
             a=2*pi*i/N
             sx=.064*cos(a)
-            sz=(.039 if sin(a)>0 else .045)*sin(a)+side*.32*sx-.004
+            sz=(.032 if sin(a)>0 else .043)*sin(a)+side*.41*sx-.006
             rr=R+.0028
             inner=Vector((sx,sqrt(max(.0002,rr*rr-sx*sx-sz*sz)),sz))
             ox=sx*1.28;oz=sz*1.32
@@ -282,16 +324,21 @@ for tag,side in [('left',-1),('right',1)]:
             ff.append((j*N+i,j*N+(i+1)%N,(j+1)*N+(i+1)%N,(j+1)*N+i))
     add('Continuous ceramic eye socket rim',vv,ff,faceglaze,socket)
     # Thin eyelid follows the optical sphere, not an external bulb.
-    cap('Thin closing eyelid',lid,R+.0031,1.20,black,'z',N=72,M=26)
+    upper_lid=cap('Sloping close-fitting upper eyelid',lid,R+.0031,1.34,faceglaze,'z',N=88,M=34)
+    # The upper lid slopes down towards the beak, not a circular eyelid
+    # floating above a wide-open eye. It is still a genuine moving joint.
+    tilt=Matrix.Rotation(-side*.34,3,'Y')
+    for v in upper_lid.vertices:v.co=tilt@v.co
+    upper_lid.update()
     # Swept determined brow as in the illustration. Buried tips merge with
     # its orbit; front end lowered towards the beak for a confident expression.
     vv=[];ff=[];N=48;M=36
     for j in range(M+1):
         u=-1+2*j/M
-        x=side*u*.079
-        z=.033+.019*(1-u*u)+.025*u
+        x=side*u*.076
+        z=.012+.025*(1-u*u)+.028*u
         shape=sin(pi*j/M)**.65
-        radius=.003+.018*shape
+        radius=.004+.023*shape
         for i in range(N):
             a=2*pi*i/N
             zz=z+radius*sin(a)
@@ -300,7 +347,7 @@ for tag,side in [('left',-1),('right',1)]:
             co,n,idx,d=skull_skin.ray_cast(world_origin,Rz@Vector((0,-1,0)),.45)
             skin_y=(inv@(co-center)).y if co is not None else -0.02
             base_y=min(skin_y,sphere_y)-.010
-            top_y=max(base_y+.005,sqrt(max(.0,(R+.014)**2-x*x-zz*zz))+.012*shape)
+            top_y=max(base_y+.005,sqrt(max(.0,(R+.014)**2-x*x-zz*zz))+.007*shape)
             y=(base_y+top_y)/2+(top_y-base_y)/2*cos(a)
             vv.append((x,y,zz))
     for j in range(M):
@@ -467,11 +514,11 @@ for side,tag in [(-1,'left_wing'),(1,'right_wing')]:
 # with shorter saddle feathers and a fanned tail. Thin feather edges are organic.
 # Main tail feathers still keep the famous Barcelos silhouette.
 feathers=[
- [(0,.010,-.006,.035,.035),(0,-.10,.18,.065,.092),(0,-.22,.41,.070,.107),(0,-.34,.63,.057,.105),(0,-.42,.78,.036,.079),(0,-.40,.87,.015,.038),(0,-.34,.92,.002,.004)],
- [(0,-.022,.012,.032,.036),(.012,-.18,.16,.059,.089),(.022,-.36,.37,.065,.105),(.025,-.55,.57,.047,.101),(.019,-.61,.71,.030,.075),(.010,-.60,.78,.012,.029),(0,-.55,.83,.002,.004)],
- [(0,-.030,.008,.031,.040),(-.012,-.22,.13,.057,.084),(-.02,-.46,.29,.062,.103),(-.022,-.67,.43,.048,.095),(-.018,-.74,.56,.030,.060),(-.010,-.73,.63,.012,.027),(0,-.69,.67,.002,.004)],
- [(0,-.037,-.004,.032,.040),(.012,-.24,.08,.063,.078),(.02,-.52,.19,.064,.098),(.019,-.77,.31,.045,.089),(.016,-.83,.40,.027,.059),(.010,-.84,.46,.013,.028),(0,-.80,.50,.002,.004)],
- [(0,-.042,-.010,.033,.040),(-.012,-.27,.04,.063,.078),(-.020,-.56,.12,.064,.087),(-.021,-.82,.21,.044,.080),(-.017,-.90,.29,.026,.057),(-.010,-.93,.34,.011,.025),(0,-.90,.38,.002,.004)],
+ [(0,.010,-.006,.035,.035),(0,-.15,.12,.064,.092),(0,-.29,.29,.070,.109),(0,-.40,.48,.068,.116),(0,-.40,.66,.054,.100),(0,-.33,.81,.031,.067),(0,-.23,.90,.010,.025),(0,-.16,.94,.0018,.003)],
+ [(0,-.022,.012,.032,.036),(.012,-.19,.12,.060,.091),(.022,-.36,.27,.065,.107),(.025,-.53,.43,.060,.109),(.019,-.58,.59,.049,.094),(.010,-.53,.73,.027,.059),(.004,-.43,.83,.009,.023),(0,-.35,.88,.0018,.003)],
+ [(0,-.030,.008,.031,.040),(-.012,-.24,.10,.060,.087),(-.02,-.44,.22,.065,.104),(-.022,-.63,.32,.060,.102),(-.018,-.70,.47,.045,.086),(-.010,-.68,.61,.025,.054),(-.004,-.61,.71,.008,.022),(0,-.55,.76,.0018,.003)],
+ [(0,-.037,-.004,.032,.040),(.012,-.27,.07,.063,.082),(.02,-.50,.17,.065,.097),(.019,-.72,.25,.060,.100),(.016,-.81,.37,.043,.081),(.010,-.83,.47,.024,.050),(.004,-.79,.55,.008,.019),(0,-.74,.61,.0018,.003)],
+ [(0,-.042,-.010,.033,.040),(-.012,-.29,.035,.063,.078),(-.020,-.53,.095,.065,.092),(-.021,-.76,.17,.057,.091),(-.017,-.90,.26,.040,.072),(-.010,-.94,.34,.023,.043),(-.004,-.93,.40,.008,.017),(0,-.90,.46,.0018,.003)],
 ]
 main_tail_meshes=[]
 for i,c in enumerate(feathers):
@@ -493,23 +540,25 @@ def tail_paint(side,idx,name,shape,pos,radius,material,lift=.0015,bulge=.001):
 for side in (-1,1):
     for k in range(5):
         ctl=feathers[k]
-        _,y,z,_,_=ctl[3]
-        if k<4:
+        _,y,z,_,_=ctl[3 if k in (0,2,4) else 4]
+        if k in (0,2,3,4):
             for i in range(5):
                 a=i*2*pi/5+pi/2
-                tail_paint(side,k,'Ivory flower petal',circle,(y+.023*cos(a),z+.023*sin(a)),.018,cream,.0018,.0028)
+                tail_paint(side,k,'Ivory flower petal',circle,(y+.023*cos(a),z+.023*sin(a)),.0175,cream,.0018,.0028)
             tail_paint(side,k,'Vermilion flower center',circle,(y,z),.014,red,.004,.003)
-        _,dy,dz,_,_=ctl[4]
-        tail_paint(side,k,'Golden enamel dot',circle,(dy,dz),.019,dot,.002,.0035)
+        _,dy,dz,_,_=ctl[5]
+        tail_paint(side,k,'Golden enamel dot',circle,(dy,dz),.018,dot,.002,.0035)
         _,ly,lz,_,_=ctl[2]
         a=-.70 if k%2==0 else -.30
         pts=[(u*cos(a)-v*sin(a),u*sin(a)+v*cos(a)) for u,v in leaf]
-        tail_paint(side,k,'Enamel leaf',pts,(ly,lz),.041,green,.0018,.0018)
-        tail_paint(side,k,'Golden lower enamel dot',circle,(ly+.025,lz+.065),.012,dot,.0018,.002)
+        if k in (0,1,2,3):
+            tail_paint(side,k,'Enamel leaf',pts,(ly,lz),.040,green,.0018,.0018)
+        if k in (1,2,4):
+            tail_paint(side,k,'Golden lower enamel dot',circle,(ly+.025,lz+.065),.014,dot,.0018,.002)
 # Balance feather fan height to match the original card proportions.
 for mesh,g in parts:
     if g=='tail':
-        for v in mesh.vertices:v.co.y*=.90;v.co.z*=.91
+        for v in mesh.vertices:v.co.y*=.88;v.co.z*=.90
         mesh.update()
 
 # Strong rooster legs with natural taper and broad three-toed feet.
@@ -518,28 +567,27 @@ for mesh,g in parts:
 for tag in ('left','right'):
     loft('Rounded feathered thigh',tag,[(0,.012,.042,.101,.117),(0,.018,-.044,.096,.096),
      (0,-.018,-.106,.076,.077),(0,-.033,-.157,.054,.051)],black,N=58,sub=11)
-    shank=loft('Warm golden bent shank',tag,[(0,-.033,-.144,.049,.043),
-       (0,-.050,-.181,.052,.044),(0,-.043,-.245,.046,.039),
-       (0,-.021,-.302,.040,.035),(0,-.008,-.339,.048,.040)],gold,N=80,sub=22)
-    for v in shank.vertices:
-        z=v.co.z
-        if -.326<z<-.15:
-            relief=.0008*cos((z+.15)*2*pi/.030)*max(0,sin(pi*(z+.326)/.176))
-            v.co.x*=1+relief/.05
-            v.co.y+=relief if v.co.y>-.035 else 0
-    shank.update()
+    shank=loft('Smooth stout golden ceramic shank',tag,[(0,-.033,-.144,.051,.047),
+       (0,-.047,-.176,.059,.052),(0,-.038,-.224,.052,.045),
+       (0,-.018,-.282,.044,.040),(0,-.008,-.323,.052,.043),
+       (0,-.008,-.339,.056,.046)],gold,N=92,sub=23)
     ft=tag+'_foot'
-    ell('Broad connected foot joint',ft,(0,.020,-.011),(.072,.063,.037),gold,N=56,M=34)
-    for k,(x,y) in enumerate([(-.077,.116),(0,.151),(.077,.116)]):
+    ell('Rounded broad connected foot joint',ft,(0,.022,-.010),(.082,.069,.037),gold,N=76,M=46)
+    for k,(x,y) in enumerate([(-.083,.112),(0,.137),(.083,.112)]):
         tg=tag+'_toe_'+str(k)
-        loft('Plump jointed ceramic toe',tg,[(x*.16,.014,-.012,.032,.027),
-          (x*.45,.055,-.019,.034,.032),(x*.78,y-.039,-.026,.031,.029),
-          (x,y,-.031,.022,.021)],gold,N=84,sub=20)
-        loft('Tapered glazed claw',tg,[(x,y-.009,-.022,.022,.021),
-             (x,y+.010,-.024,.018,.016),(x,y+.027,-.039,.003,.004)],nail,N=64,sub=16)
-    loft('Strong backward hind toe',ft,[(0,.006,-.013,.028,.025),
-         (-.012,-.044,-.027,.023,.019),(-.021,-.085,-.034,.012,.012)],gold,N=40,sub=10)
-    loft('Rear claw tip',ft,[(-.020,-.078,-.027,.013,.012),(-.022,-.097,-.038,.003,.004)],nail,N=32,sub=7)
+        loft('Plump rounded cartoon ceramic toe',tg,[(x*.16,.014,-.012,.037,.030),
+          (x*.40,.048,-.015,.040,.035),(x*.70,y-.038,-.020,.039,.034),
+          (x*.91,y-.016,-.021,.031,.029),(x,y,-.023,.018,.021),
+          (x,y+.009,-.027,.007,.010)],gold,N=94,sub=22)
+        # Nail is rounded and seated inside the toe tip (no sharp talon).
+        # The same amber porcelain with a gently raised rounded enamel edge.
+        loft('Short inset rounded golden nail',tg,[(x*.97,y-.022,-.009,.020,.013),
+             (x,y-.006,-.013,.018,.014),(x,y+.010,-.022,.010,.011),
+             (x,y+.015,-.029,.003,.004)],nail,N=68,sub=16)
+    loft('Small rounded rear toe',ft,[(0,.006,-.013,.028,.025),
+         (-.010,-.038,-.023,.023,.021),(-.016,-.069,-.029,.013,.013),
+         (-.017,-.078,-.031,.003,.005)],gold,N=52,sub=12)
+    loft('Rounded rear nail',ft,[(-.016,-.070,-.021,.010,.009),(-.018,-.079,-.027,.007,.008),(-.019,-.083,-.033,.002,.003)],nail,N=36,sub=10)
 
 # Rig hierarchy and baked mesh layout.
 def joint(name,parent=None,loc=(0,0,0),rz=0):
@@ -553,9 +601,9 @@ joints={'body':body,'head':head,'tail':joint('Tail',body,(0,-.27,.11)),
         'ribbon_right':joint('RibbonRight',head,knot_pos)}
 for tag,s in [('left',-1),('right',1)]:
     capname=tag.capitalize()
-    joints[tag]=joint(capname+'Leg',rig,(s*.126,.006,.384))
+    joints[tag]=joint(capname+'Leg',rig,(s*.139,.006,.384))
     joints[tag+'_foot']=joint(capname+'Foot',joints[tag],(0,-.008,-.339))
-    for k,x in enumerate((-.077,0,.077)):
+    for k,x in enumerate((-.083,0,.083)):
         tg=tag+'_toe_'+str(k)
         pos=Vector((x*.16,.014,-.012))
         joints[tg]=joint(capname+'Toe'+str(k),joints[tag+'_foot'],pos)

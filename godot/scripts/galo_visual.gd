@@ -195,22 +195,22 @@ func pose(state: String, t: float) -> void:
 	for i in range(2):
 		var direction := -1.0 if i==0 else 1.0
 		eyes[i].rotation = Vector3(-0.06*breath+0.10*f, gaze+direction*(0.12+0.08*f),0)
-		lids[i].rotation.x = 0.23 - 1.73*blink - 0.10*f
+		lids[i].rotation.x = -0.16 - 1.34*blink - 0.12*f
 		brows[i].rotation.z = direction*(0.013*b+0.018*f-0.008*breath)
 		wings[i].rotation = Vector3(0.03*sin(w+direction*0.5), 0.02*stride*direction, direction*(0.017*breath+0.055*absf(stride)+0.12*f))
 		ribbon_ends[i].rotation = Vector3(0.13*sin(w*2.0+direction*0.7)+0.24*f,0.06*sin(w),direction*(0.06*sin(w+0.2)+0.06*f))
 	for i in range(2):
 		var leg: Node3D = left_leg if i == 0 else right_leg
 		var signum := 1.0 if i == 0 else -1.0
-		var a := stride * signum * 0.64
-		var y := 0.384
+		var a := stride * signum * 0.64 if walk else signum * 0.17
+		var y := 0.384 + 0.339 * (cos(a) - 1.0) - 0.008 * sin(a)
 		if walk:
 			var sole := -0.384 * cos(a) - 0.072 * sin(a)
 			y = -sole - bounce / 1.62 + 0.092 * maxf(0.0, -cos(w) * signum)
-		leg.position = Vector3(-0.126 if i == 0 else 0.126, y, -0.006)
+		leg.position = Vector3(-0.139 if i == 0 else 0.139, y, -0.006)
 		leg.rotation = Vector3(-a, 0, 0)
 		# Ankle counter-rotation keeps the planted sole near the ground.
-		feet[i].rotation.x = a*0.78 if walk else 0.0
+		feet[i].rotation.x = a*0.78 if walk else a
 		# Toes flex during the swing and straighten when the foot contacts ground.
 		var curl := 0.30 * maxf(0.0,-cos(w)*signum) if walk else 0.0
 		for k in range(3):
