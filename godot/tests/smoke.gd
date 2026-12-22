@@ -67,6 +67,24 @@ func test_comb_attachment(model: GaloVisual) -> void:
 			fixed = fixed and model.comb.transform.is_equal_approx(base)
 	check(fixed,"crest attachment cannot separate across 183 animated poses")
 
+func test_physical_surfaces(model: GaloVisual) -> void:
+	var glazed := 0
+	var optical := 0
+	for n in model.model.find_children("*","MeshInstance3D",true,false):
+		var drawable := n as MeshInstance3D
+		for i in drawable.mesh.get_surface_count():
+			var source := drawable.mesh.surface_get_material(i) as StandardMaterial3D
+			var mat := drawable.get_active_material(i) as StandardMaterial3D
+			if source==null or mat==null:
+				continue
+			if source.resource_name.begins_with("Porcelain"):
+				if mat.uv1_triplanar and mat.normal_enabled and mat.normal_texture!=null and mat.albedo_texture!=null and mat.roughness_texture!=null and mat.clearcoat_enabled and is_zero_approx(mat.metallic):
+					glazed+=1
+			if source.resource_name.begins_with("Amber textured iris") and mat.albedo_texture!=null:
+				optical+=1
+	check(glazed>25 and glazed==model.porcelain_surfaces,"actual dielectric glaze maps applied to "+str(glazed)+" surfaces")
+	check(optical==2,"two independently articulated optical iris textures")
+
 func _initialize() -> void:
 	call_deferred("_test")
 
@@ -77,10 +95,11 @@ func _test() -> void:
 	check(model.ribbon!=null and model.left_leg!=null and model.head!=null,"GLB articulated joints imported")
 	check(model.eyes.size()==2 and model.lids.size()==2 and model.wings.size()==2 and model.feet.size()==2 and model.toes.size()==6 and model.jaw!=null, "independent animated body and face joints")
 	test_comb_attachment(model)
+	test_physical_surfaces(model)
 	model.pose("idle",0.0)
 	model.set_team(1)
 	var textile := model.ribbon.material_override as StandardMaterial3D
-	check(textile.albedo_texture!=null and textile.normal_enabled and textile.normal_texture!=null and textile.roughness>=0.75,"woven fabric maps and matte finish")
+	check(textile.albedo_texture!=null and textile.normal_enabled and textile.normal_texture!=null and textile.roughness>=0.85 and not textile.clearcoat_enabled and not textile.uv1_triplanar,"woven fabric maps and matte finish")
 	check(model.ribbon.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV].size()>0,"real UV mapped cloth")
 	check(model.ribbon.material_override.albedo_color.is_equal_approx(GaloVisual.RED),"red team material applied only to ribbon")
 	check(model.ribbon_meshes.size()==3 and model.ribbon_meshes[1].material_override.albedo_color.is_equal_approx(GaloVisual.RED), "both ends of cloth follow team ribbon")

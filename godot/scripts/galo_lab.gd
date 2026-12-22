@@ -12,17 +12,17 @@ var status: Label
 
 func _ready() -> void:
 	RoyalStyle.environment(self,Color("#304c5d"))
-	RoyalStyle.cylinder(self,2.1,2.45,0.22,Vector3(0,-0.13,0),Color("#303f49"))
-	RoyalStyle.cylinder(self,2.2,2.2,0.06,Vector3(0,-0.025,0),Color("#485860"))
+	RoyalStyle.cylinder(self,1.64,1.80,0.22,Vector3(0,-0.13,0),Color("#303f49"))
+	RoyalStyle.cylinder(self,1.72,1.72,0.06,Vector3(0,-0.025,0),Color("#485860"))
 	galo = GaloVisual.new()
 	add_child(galo)
 	galo.rotation.y = -1.85
 	camera = Camera3D.new()
 	add_child(camera)
 	camera.position = Vector3(4.0,2.4,6.2)
-	camera.look_at(Vector3(0,1.1,0))
+	camera.look_at(Vector3(0,1.18,0))
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = 3.35
+	camera.size = 3.45
 	camera.current = true
 	_build_ui()
 

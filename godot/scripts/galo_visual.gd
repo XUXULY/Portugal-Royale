@@ -2,8 +2,11 @@ class_name GaloVisual
 extends Node3D
 ## Runtime rig: every pose is evaluated continuously, no sprites or angular steps.
 const MODEL = preload("res://assets/galo.glb")
-const BLUE = Color("#205ab3")
-const RED = Color("#c43b3a")
+const BLUE = Color("#1052bd")
+const RED = Color("#a91c30")
+# Shared PBR surface resources; no team colour is applied to porcelain.
+static var _porcelain_cache: Dictionary = {}
+var porcelain_surfaces := 0
 var team: int = 0
 var model: Node3D
 var rig: Node3D
@@ -58,8 +61,43 @@ func _ready() -> void:
 	assert(rig and body and head and tail and left_leg and right_leg and ribbon and jaw and wattles and comb, "Galo: missing rig joint")
 	for joint in wings+feet+toes+eyes+lids+brows+ribbon_ends:
 		assert(joint != null, "Galo: missing facial/body articulation")
+	_apply_porcelain()
 	set_team(team)
 	pose("idle", 0.0)
+
+# Fine, repeatable ceramic crazing is actual texture detail on the 3D surfaces.
+# Object-space triplanar projection retains it through animation and avoids
+# UV seams across the complex sculpt. The silk/cotton textile uses real UVs.
+func _apply_porcelain() -> void:
+	for node in model.find_children("*","MeshInstance3D",true,false):
+		var drawable := node as MeshInstance3D
+		for surface in drawable.mesh.get_surface_count():
+			var source := drawable.mesh.surface_get_material(surface) as StandardMaterial3D
+			if source==null or not source.resource_name.begins_with("Porcelain"):
+				continue
+			var key := source.resource_name
+			if not _porcelain_cache.has(key):
+				var m := source.duplicate() as StandardMaterial3D
+				m.albedo_texture = preload("res://assets/porcelain-albedo.png")
+				m.roughness_texture = preload("res://assets/porcelain-roughness.png")
+				m.roughness = 1.0
+				m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+				m.metallic = 0.0
+				m.metallic_specular = 0.52
+				m.normal_enabled = true
+				m.normal_texture = preload("res://assets/porcelain-normal.png")
+				m.normal_scale = 0.20
+				m.clearcoat_enabled = true
+				m.clearcoat = 0.55
+				m.clearcoat_roughness = 0.15
+				m.uv1_triplanar = true
+				m.uv1_scale = Vector3.ONE*2.7
+				m.uv1_triplanar_sharpness = 4.0
+				m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+				m.texture_repeat = true
+				_porcelain_cache[key] = m
+			drawable.set_surface_override_material(surface,_porcelain_cache[key])
+			porcelain_surfaces+=1
 
 func set_team(value: int) -> void:
 	team = clampi(value, 0, 1)
@@ -67,12 +105,12 @@ func set_team(value: int) -> void:
 		return
 	var m := StandardMaterial3D.new()
 	m.albedo_color = BLUE if team == 0 else RED
-	m.roughness = 0.80
+	m.roughness = 0.87
 	m.albedo_texture = preload("res://assets/fabric-weave.png")
 	m.normal_enabled = true
 	m.normal_texture = preload("res://assets/fabric-normal.png")
-	m.normal_scale = 0.65
-	m.metallic_specular = 0.22
+	m.normal_scale = 0.55
+	m.metallic_specular = 0.18
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	m.texture_repeat = true
 	m.metallic = 0.0
@@ -136,15 +174,15 @@ func pose(state: String, t: float) -> void:
 	if blink_t > 3.38:
 		blink=sin(clampf((blink_t-3.38)/0.24,0.0,1.0)*PI)
 	var gaze := sin(expression_clock*1.35)*0.10
-	jaw.rotation.x = -0.40*f - 0.17*b
+	jaw.rotation.x = -0.42*f - 0.10*b
 	wattles.rotation = Vector3(0.11*sin(w*2.0-0.7)+0.30*f-0.12*b, 0, 0.04*sin(w))
 	# Comb root is fixed to the scalp; it follows the head, not an independent hinge.
 	comb.rotation = Vector3.ZERO
 	for i in range(2):
 		var direction := -1.0 if i==0 else 1.0
-		eyes[i].rotation = Vector3(-0.06*breath+0.10*f, gaze+direction*(0.17+0.08*f),0)
-		lids[i].rotation.x = -0.06 - 1.44*blink - 0.10*f
-		brows[i].rotation.z = direction*(0.075*b+0.09*f-0.03*breath)
+		eyes[i].rotation = Vector3(-0.06*breath+0.10*f, gaze+direction*(0.12+0.08*f),0)
+		lids[i].rotation.x = 0.14 - 1.58*blink - 0.10*f
+		brows[i].rotation.z = direction*(0.025*b+0.038*f-0.014*breath)
 		wings[i].rotation = Vector3(0.03*sin(w+direction*0.5), 0.02*stride*direction, direction*(0.017*breath+0.055*absf(stride)+0.12*f))
 		ribbon_ends[i].rotation = Vector3(0.13*sin(w*2.0+direction*0.7)+0.24*f,0.06*sin(w),direction*(0.06*sin(w+0.2)+0.06*f))
 	for i in range(2):
