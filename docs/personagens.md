@@ -6,7 +6,7 @@ Direção visual proposta: personagens 3D cartoon estilizados, com volumes expre
 
 | Unidade | ID | Estado |
 |---|---|---|
-| Galo de Barcelos | galo | Revisão 9 Godot (bico, olhos, pés e cauda aproximados à referência); a aguardar aprovação visual final |
+| Galo de Barcelos | galo | Revisão 10 Godot (resto do personagem aprovado; patas refeitas e a aguardar aprovação visual) |
 | Caretos | careto | Por recriar |
 | Besteiros | besteiro | Por recriar |
 | Andorinhas | andorinha | Por recriar |
@@ -102,4 +102,11 @@ As capturas de revisão 8 permanecem no historial Git (commit `7349f164e36e2a117
 
 A partir da comparação direta com a carta, a mandíbula superior foi afilada e o bico inferior acompanha uma linha de boca discreta; as pálpebras superiores inclinam-se para produzir um olhar determinado, conservando a animação de piscar e das pupilas. As patas foram redesenhadas com canelas, pés e três dedos mais robustos e arredondados, com uma pose de repouso assimétrica. As cinco penas da cauda têm curvatura em crescente, pontas distintas e ornamentos sobre as superfícies. Corpo, crista, asas, lenço, materiais e regras de combate foram preservados.
 
-[Capturas reais da revisão 9](godot-captures/) produzidas pelo laboratório do Godot 4.8, incluindo pormenores de bico e pálpebra, piscar, patas e cauda; não são estudos offline. A correspondência visual com a carta continua a ser uma aproximação 3D sujeita à aprovação do utilizador.
+[Capturas reais da revisão 9](https://github.com/XUXULY/Portugal-Royale/tree/a5c381b54451ea5388a7b5984251ad55f86e5804/docs/godot-captures) produzidas pelo laboratório do Godot 4.8, incluindo pormenores de bico e pálpebra, piscar, patas e cauda; não são estudos offline. A correspondência visual com a carta continua a ser uma aproximação 3D sujeita à aprovação do utilizador.
+
+
+### Revisão 10 — somente as patas
+
+O utilizador aprovou todo o restante Galo na revisão 9. Mexeu-se exclusivamente nas partes douradas das patas: canela, calcanhar e três dedos foram fundidos num volume contínuo de porcelana com transições arredondadas. Cada pata é uma malha conectada com 15 543 vértices e cinco alvos de deformação para movimento de tornozelo/dedos. Preservam-se o repouso, a marcha, a bicada, a orientação contínua e os valores de combate. Os dados geométricos das primitivas aprovadas acima das patas foram verificados, byte a byte, contra a versão 9.
+
+[Capturas reais atualizadas da revisão 10](godot-captures/), incluindo pés em repouso, de frente e em movimento. A aprovação visual das patas e a medição de desempenho num dispositivo de jogo continuam pendentes.
