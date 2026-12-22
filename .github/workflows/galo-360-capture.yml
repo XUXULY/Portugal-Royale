@@ -1,0 +1,42 @@
+name: Godot - Galo 360 verification and captures
+on:
+  push:
+    branches: [experiment/galo-360]
+    paths:
+      - 'godot/assets/galo-360/**'
+      - 'godot/scripts/galo_visual_360.gd'
+      - 'godot/tests/capture_galo_360.gd'
+      - '.github/workflows/galo-360-capture.yml'
+permissions:
+  contents: read
+jobs:
+  verify-and-capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      LIBGL_ALWAYS_SOFTWARE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Godot 4.8 and graphical display
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb xauth libgl1-mesa-dri
+          curl -L --fail --retry 2 -o "$RUNNER_TEMP/godot.zip" "https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          chmod +x "$RUNNER_TEMP/godot/Godot_v4.8-stable_linux.x86_64"
+          echo "GODOT=$RUNNER_TEMP/godot/Godot_v4.8-stable_linux.x86_64" >> "$GITHUB_ENV"
+      - name: Import and test articulation
+        run: |
+          "$GODOT" --headless --path godot --editor --import --quit
+          "$GODOT" --headless --path godot --script res://tests/capture_galo_360.gd -- --verify-only
+      - name: Real Godot graphical viewport (eight directions and poses)
+        run: |
+          xvfb-run -a -s '-screen 0 1280x800x24' "$GODOT" --path godot --rendering-method gl_compatibility --audio-driver Dummy --script res://tests/capture_galo_360.gd -- "$RUNNER_TEMP/galo-360-captures"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Galo-360-Godot-captures
+          path: ${{ runner.temp }}/galo-360-captures/
+          if-no-files-found: error
+          retention-days: 7
