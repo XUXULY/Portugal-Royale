@@ -93,3 +93,49 @@ with (P/'galo-studio.hdr').open('wb') as f:
             for i in range(0,W,127):
                 chunk=row[i:i+127,c].tobytes();f.write(bytes([len(chunk)]));f.write(chunk)
 print('Original ceramic, cloth, iris and studio environment textures generated.')
+# Wing artwork is baked directly into the ceramic's UV surface, avoiding
+# intersecting painted polygons. Coordinates are those of the original mesh.
+from PIL import ImageDraw
+M=1024
+mask_layers=[]
+def point(y,z):
+    return ((y+.46)/.60*(M-1),(1-(z+.24)/.48)*(M-1))
+def mask_poly(points):
+    im=Image.new('L',(M,M));ImageDraw.Draw(im).polygon([point(y,z) for y,z in points],fill=255)
+    return np.asarray(im,dtype=np.float32)/255
+def shape_heart(cy,cz,scale):
+    a=np.linspace(0,2*np.pi,512,endpoint=False)
+    return [(cy+scale*16*np.sin(t)**3/18,cz+scale*(13*np.cos(t)-5*np.cos(2*t)-2*np.cos(3*t)-np.cos(4*t))/18) for t in a]
+def ellipse(y,z,r1,r2):
+    a=np.linspace(0,2*np.pi,90,endpoint=False)
+    return [(y+r1*np.cos(t),z+r2*np.sin(t)) for t in a]
+def color(h):return np.array([int(h[i:i+2],16)/255 for i in (0,2,4)])
+def layer(shape,h,relief):
+    mask_layers.append((gaussian_filter(mask_poly(shape),.6),color(h),relief))
+layer(shape_heart(-.095,-.024,.164),'efd3a1',.018)
+layer(shape_heart(-.095,-.018,.132),'ae1122',.027)
+for y,z in [(-.250,.045),(-.222,.113),(-.160,.146),(-.060,.147),(.018,.097),(.062,.035),(.030,-.046),(-.268,-.046)]:
+    layer(ellipse(y,z,.015,.015),'d48c16',.020)
+for y,z,a in [(-.205,-.135,-.93),(-.016,-.140,.89)]:
+    t=np.linspace(0,2*np.pi,110,endpoint=False)
+    ss=[(.037*np.sin(q)*.34,.037*np.cos(q)) for q in t]
+    layer([(y+u*np.cos(a)-v*np.sin(a),z+u*np.sin(a)+v*np.cos(a)) for u,v in ss],'18813f',.012)
+    # faint painted midrib, matching the original decorative leaf
+    v=.027;w=.0012
+    layer([(y+u*np.cos(a)-q*np.sin(a),z+u*np.sin(a)+q*np.cos(a)) for u,q in [(-w,-v),(w,-v),(w,v),(-w,v)]],'71aa55',.014)
+art=np.broadcast_to(color('0b1420'),(M,M,3)).copy()
+raised=np.zeros((M,M),dtype=np.float32)
+for ma,c,h in mask_layers:
+    art=art*(1-ma[...,None])+c*ma[...,None]
+    raised=np.maximum(raised,ma*h)
+# identical very fine crazing on color and base glaze. Baked UV repeats
+# adapt its size to the physical size of the wing.
+por=np.asarray(Image.open(P/'porcelain-albedo.png').convert('L').resize((M//2,M//2)),dtype=np.float32)/255
+craze=np.tile(por,(2,2))
+art*=craze[...,None]
+save(art,'wing-artwork.png')
+# Shallow embossed paint relief; microcrazing contributes only subtle normals.
+wing_height=gaussian_filter(raised,2.4)+.007*(craze-1)
+save(normal(wing_height,7.0),'wing-normal.png')
+wing_rough=.18+.06*(1-craze)+.018*gaussian_filter((raised>0).astype(float),1)
+save(np.repeat(wing_rough[...,None],3,2),'wing-roughness.png')

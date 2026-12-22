@@ -16,7 +16,7 @@ func _ready() -> void:
 	RoyalStyle.cylinder(self,1.72,1.72,0.06,Vector3(0,-0.025,0),Color("#485860"))
 	galo = GaloVisual.new()
 	add_child(galo)
-	galo.rotation.y = -1.85
+	galo.rotation.y = -1.63
 	camera = Camera3D.new()
 	add_child(camera)
 	camera.position = Vector3(4.0,2.4,6.2)

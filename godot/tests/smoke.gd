@@ -70,6 +70,7 @@ func test_comb_attachment(model: GaloVisual) -> void:
 func test_physical_surfaces(model: GaloVisual) -> void:
 	var glazed := 0
 	var optical := 0
+	var painted := 0
 	for n in model.model.find_children("*","MeshInstance3D",true,false):
 		var drawable := n as MeshInstance3D
 		for i in drawable.mesh.get_surface_count():
@@ -78,11 +79,14 @@ func test_physical_surfaces(model: GaloVisual) -> void:
 			if source==null or mat==null:
 				continue
 			if source.resource_name.begins_with("Porcelain"):
-				if mat.uv1_triplanar and mat.normal_enabled and mat.normal_texture!=null and mat.albedo_texture!=null and mat.roughness_texture!=null and mat.clearcoat_enabled and is_zero_approx(mat.metallic):
+				if (mat.uv1_triplanar or source.resource_name.begins_with("Porcelain painted wing")) and mat.normal_enabled and mat.normal_texture!=null and mat.albedo_texture!=null and mat.roughness_texture!=null and mat.clearcoat_enabled and is_zero_approx(mat.metallic):
 					glazed+=1
+				if source.resource_name.begins_with("Porcelain painted wing") and not mat.uv1_triplanar and mat.albedo_texture!=null:
+					painted+=1
 			if source.resource_name.begins_with("Amber textured iris") and mat.albedo_texture!=null:
 				optical+=1
 	check(glazed>25 and glazed==model.porcelain_surfaces,"actual dielectric glaze maps applied to "+str(glazed)+" surfaces")
+	check(painted==2,"two UV-baked enamel wing designs")
 	check(optical==2,"two independently articulated optical iris textures")
 
 func _initialize() -> void:

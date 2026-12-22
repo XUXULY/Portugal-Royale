@@ -135,21 +135,38 @@ bpy.data.objects.remove(head_obj,do_unlink=True)
 
 # Golden curved bill with a realistic closed resting beak line. Broad root
 # follows the forehead, tapering to the pointed hook rather than a ball.
-loft('Sculpted golden upper bill','head',[(0,.200,.309,.072,.052),(0,.246,.308,.085,.064),
+bill=loft('Sculpted golden upper bill','head',[(0,.200,.309,.072,.052),(0,.246,.308,.085,.064),
  (0,.290,.294,.070,.054),(0,.330,.271,.039,.037),(0,.363,.241,.011,.014),
  (0,.365,.234,.002,.003)],gold,N=64,sub=14)
 loft('Lower articulating bill','jaw',[(0,.004,.002,.067,.017),(0,.047,-.004,.074,.022),
  (0,.097,-.011,.052,.022),(0,.138,-.008,.015,.009),(0,.146,.002,.002,.003)],ochre,N=56,sub=11)
+clean_closed(bill)
+bill_tree=BVHTree.FromPolygons([v.co.copy() for v in bill.vertices],[tuple(p.vertices) for p in bill.polygons])
+bill_obj=bpy.data.objects.new('Temp golden bill',bill);scene.collection.objects.link(bill_obj)
 for side in (-1,1):
-    # A shallow sculpted oval nostril, warm ochre surround and recessed dark center.
-    ell('Ochre nostril surround','head',(side*.055,.271,.351),(.012,.017,.0048),ochre,rx=-.34,rz=-side*.22,N=40,M=23)
-    ell('Dark oval nostril','head',(side*.055,.272,.354),(.007,.010,.0032),irisouter,rx=-.34,rz=-side*.22,N=36,M=20)
+    x=side*.044;y=.273
+    co,normal,idx,d=bill_tree.ray_cast(Vector((x,y,.6)),Vector((0,0,-1)),1)
+    if co is None:raise RuntimeError('Nostril projection missed bill')
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=36,ring_count=24,location=co)
+    cutter=bpy.context.object
+    for v in cutter.data.vertices:v.co=Matrix.Rotation(-.23,3,'X')@Vector((v.co.x*.011,v.co.y*.016,v.co.z*.012))
+    bpy.context.view_layer.objects.active=bill_obj
+    mod=bill_obj.modifiers.new('Nostril indentation','BOOLEAN');mod.operation='DIFFERENCE';mod.solver='EXACT';mod.object=cutter
+    bpy.ops.object.modifier_apply(modifier=mod.name);bpy.data.objects.remove(cutter,do_unlink=True)
+    ell('Dark recessed nostril interior','head',(x,y,co.z-.009),(.008,.012,.003),irisouter,rx=-.23,N=44,M=28)
     # Longer teardrop wattles with rounded bottoms and narrow rooted top.
     loft('Long teardrop red wattle','wattle',[(side*.023,.001,.025,.020,.023),
        (side*.034,.024,-.009,.030,.037),(side*.043,.025,-.062,.037,.039),
        (side*.041,.010,-.113,.029,.029),(side*.029,.002,-.139,.003,.004)],
        wattle,N=58,sub=12)
     ell('Subtle ear contour','head',(side*.112,.030,.245),(.018,.034,.038),black,rx=.3,N=44,M=26)
+
+bill=bill_obj.data
+for i,(mesh,group) in enumerate(parts):
+    if mesh.name.startswith('Sculpted golden upper bill'):
+        parts[i]=(bill,group);break
+for f in bill.polygons:f.use_smooth=True
+bpy.data.objects.remove(bill_obj,do_unlink=True)
 
 # Red fleshy comb grown out of the curved scalp, not an ornament hovering
 # on a pivot. Project every root section onto the actual skull surface.
@@ -269,14 +286,33 @@ for tag,side in [('left',-1),('right',1)]:
     cap('Thin closing eyelid',lid,R+.0031,1.20,black,'z',N=72,M=26)
     # Swept determined brow as in the illustration. Buried tips merge with
     # its orbit; front end lowered towards the beak for a confident expression.
-    ctl=[]
-    for j in range(13):
-        u=-1+2*j/12;x=side*u*.076
-        z=.020+.036*(1-u*u)+.030*u
-        y=sqrt(max(.00015,(R+.006)**2-x*x-z*z))+.006
-        w=.003+.015*sin(pi*j/12)**.65
-        ctl.append((x,y,z,w*.88,w*1.18))
-    loft('Sculpted determined brow ridge',brow,ctl,faceglaze,N=44,sub=7)
+    vv=[];ff=[];N=48;M=36
+    for j in range(M+1):
+        u=-1+2*j/M
+        x=side*u*.079
+        z=.033+.019*(1-u*u)+.025*u
+        shape=sin(pi*j/M)**.65
+        radius=.003+.018*shape
+        for i in range(N):
+            a=2*pi*i/N
+            zz=z+radius*sin(a)
+            sphere_y=sqrt(max(0,(R+.003)**2-x*x-zz*zz))
+            world_origin=center+Rz@Vector((x,.25,zz))
+            co,n,idx,d=skull_skin.ray_cast(world_origin,Rz@Vector((0,-1,0)),.45)
+            skin_y=(inv@(co-center)).y if co is not None else -0.02
+            base_y=min(skin_y,sphere_y)-.010
+            top_y=max(skin_y,sphere_y)+.003+.015*shape
+            y=(base_y+top_y)/2+(top_y-base_y)/2*cos(a)
+            vv.append((x,y,zz))
+    for j in range(M):
+        for i in range(N):
+            a=j*N+i;b=(j+1)*N+i
+            ff.append((a,b,(j+1)*N+(i+1)%N,j*N+(i+1)%N))
+    ff.extend([tuple(range(N-1,-1,-1)),tuple(M*N+i for i in range(N))])
+    if side==1:ff=[tuple(reversed(f)) for f in ff]
+    brow_mesh=add('Broad scalp-fitted expressive eyebrow',vv,ff,faceglaze,brow)
+    clean_closed(brow_mesh)
+
 # A carefully draped soft fabric neckerchief with actual UVs, thickness, folds,
 # a gathered knot and two shaped flaps. No rigid cylindrical belt.
 neck_tree=BVHTree.FromPolygons([v.co.copy() for v in neck.vertices],[tuple(p.vertices) for p in neck.polygons])
@@ -313,6 +349,20 @@ for j in (0,RM):
         k=j*(RN+1)+i
         rf.append((k,k+outer_count,k+1+outer_count,k+1) if j==0 else (k,k+1,k+1+outer_count,k+outer_count))
 add('Draped woven neckerchief with folded hems',rv,rf,cloth,'head',ru)
+for j in (0,RM):
+    vv=[];ff=[];uv=[];n=12
+    for k in range(RN+1):
+        p=Vector(rv[j*(RN+1)+k])
+        radial=Vector((p.x,p.y-.026,0)).normalized()
+        for m in range(n+1):
+            a=2*pi*m/n
+            v=p+radial*(.0018*cos(a))+Vector((0,0,.0018*sin(a)))
+            vv.append(tuple(v));uv.append((k/RN*6,m/n*.22))
+    for k in range(RN):
+        for m in range(n):
+            a=k*(n+1)+m;ff.append((a,a+1,a+n+2,a+n+1))
+    add('Rolled stitched cloth hem',vv,ff,cloth,'head',uv)
+
 # Gathered cloth knot is a squashed, twisted, folded form.
 knot_pos=ribbon_surface(pi/2,.073,.026)
 def clothell(name,g,cen,r,twist=0):
@@ -339,7 +389,7 @@ for side,tg in [(-1,'ribbon_left'),(1,'ribbon_right')]:
             # flare away from the knot, then hang naturally with soft curled tips
             cx=side*(.010+(.105 if side==1 else .083)*t-.012*t*t)
             cz=-.010-(.117 if side==1 else .140)*t-.013*sin(pi*t)
-            cy=.004+.042*sin(pi*t)-.006*t+(.014*sin(t*4.7))
+            cy=.004+.035*sin(pi*t)-.006*t+(.014*sin(t*4.7))
             width=.004+.043*sin(pi*t)**.72
             for k in range(N+1):
                 u=2*k/N-1
@@ -368,7 +418,7 @@ def bvh(meshes):
         fs.extend(tuple(n+i for i in p.vertices) for p in mesh.polygons)
     return BVHTree.FromPolygons(vs,fs)
 def painted(tree,group,side,name,points,origin,scale,material,lift=.0017,bulge=0):
-    cy,cz=origin;vv=[];ff=[];n=len(points);rings=5
+    cy,cz=origin;vv=[];ff=[];n=len(points);rings=10
     def surf(y,z,h=0):
         co,normal,idx,dist=tree.ray_cast(Vector((side*.9,y,z)),Vector((-side,0,0)),2)
         return tuple(co+Vector((side*(lift+h),0,0))) if co is not None else None
@@ -391,83 +441,42 @@ heart=[(16*sin(t)**3/18,(13*cos(t)-5*cos(2*t)-2*cos(3*t)-cos(4*t))/18) for t in 
 circle=[(cos(i*2*pi/32),sin(i*2*pi/32)) for i in range(32)]
 leaf=[(sin(t)*.32*(.8+.2*cos(t)),cos(t)) for t in [i*2*pi/40 for i in range(40)]]
 
-# Subtle overlapping dark contour feathers on the breast and rump. They
-# follow the actual torso and leave the centre of the breast rounded.
-body_tree=bvh([body_mesh])
-for side in (-1,1):
-    for y,z,angle in [(.236,-.130,.70),(.272,-.066,.74),(.280,.008,.92),
-        (.263,.077,.98),(.219,.149,1.1),(.163,.180,1.1),(.093,.197,1.0),
-        (-.268,.091,-.36),(-.302,.023,-.32),(-.295,-.056,-.3),
-        (-.230,-.126,-.28),(-.155,-.170,-.15),(-.065,-.191,0),(.044,-.190,.12),(.133,-.165,.38)]:
-        pts=[(.92*cos(t)*cos(angle)-.35*sin(t)*sin(angle),
-              .92*cos(t)*sin(angle)+.35*sin(t)*cos(angle)) for t in [i*2*pi/36 for i in range(36)]]
-        painted(body_tree,'body',side,'Subtle natural contour feather',pts,(y,z),.065,black,.0004,.0008)
-# Feathered folded wings; the long primary feathers fan toward the rear.
-# The coverts are gently raised, organic overlapping feathers.
+# Smooth glazed breast and generously rounded wing of the card. The heart,
+# border, dots and leaves are baked into the wing's true UV material, not
+# intersecting decals. This eliminates the patchy overlapping geometry.
+painted_wing=mat('Porcelain painted wing artwork','#ffffff',.19,.55)
 for side,tag in [(-1,'left_wing'),(1,'right_wing')]:
-    loft('Anatomical folded wing core',tag,[(side*.016,.100,.004,.028,.063),
-       (side*.053,.040,-.009,.103,.172),(side*.071,-.105,-.027,.124,.190),
-       (side*.048,-.265,-.058,.082,.135),(side*.013,-.407,-.104,.020,.027),
-       (side*.001,-.435,-.107,.003,.006)],wing,N=80,sub=13)
-    # Organic tapered overlapping plumage on the rear, projected onto the
-    # actual wing. Low relief prevents chunky floating plates. The wing's
-    # outline stays smooth at the shoulder and pointed at its rear.
-    core=bvh([m for m,g in parts if g==tag])
-    for k in range(7):
-        a=.15+.16*k
-        shape=[(.85*cos(t),.27*sin(t)*(.75+.25*cos(t))) for t in [i*2*pi/36 for i in range(36)]]
-        # Align the feather's long axis with the folded wing trailing edge.
-        pts=[(u*cos(a)-v*sin(a),u*sin(a)+v*cos(a)) for u,v in shape]
-        painted(core,tag,side,'Sculpted primary feather relief',pts,(-.29-.011*k,-.106+.024*k),.105,wing if k%2 else black,.0006,.0025)
-    for k in range(5):
-        a=-.18
-        pts=[(.70*cos(t)*cos(a)-.31*sin(t)*sin(a),.70*cos(t)*sin(a)+.31*sin(t)*cos(a)) for t in [i*2*pi/32 for i in range(32)]]
-        painted(core,tag,side,'Subtle shoulder covert relief',pts,(-.015-.057*k,.105-.005*k),.065,black if k%2 else wing,.0005,.0012)
-    tree=core
-    # Heart remains central, where the feathers are more shallow.
-    painted(tree,tag,side,'Ivory heart outline',heart,(-.095,-.024),.163,cream,.0016)
-    painted(tree,tag,side,'Crimson heart',heart,(-.095,-.024),.132,red,.0031)
-    for y,z in [(-.250,.045),(-.222,.113),(-.160,.146),(-.060,.147),(.018,.097),(.062,.035),(.030,-.046),(-.268,-.046)]:
-        painted(tree,tag,side,'Golden enamel dot',circle,(y,z),.015,dot,.0018,.0028)
-    for y,z,a in [(-.205,-.135,-.93),(-.016,-.140,.89)]:
-        pts=[(u*cos(a)-v*sin(a),u*sin(a)+v*cos(a)) for u,v in leaf]
-        painted(tree,tag,side,'Painted leaf',pts,(y,z),.037,green,.002)
+    core=loft('Smooth rounded sculpted wing',tag,[(side*.014,.102,.008,.024,.054),
+       (side*.056,.040,-.009,.105,.174),(side*.075,-.105,-.027,.124,.190),
+       (side*.050,-.265,-.058,.084,.140),(side*.014,-.407,-.104,.020,.030),
+       (side*.001,-.435,-.107,.003,.006)],painted_wing,N=100,sub=17)
+    layer=core.uv_layers.new(name='UVMap')
+    for loop in core.loops:
+        v=core.vertices[loop.vertex_index].co
+        layer.data[loop.index].uv=((v.y+.46)/.60,(v.z+.24)/.48)
+    # Two smooth feather tips integrated into the rear of the folded wing,
+    # behind the main painted panel just as in the illustration.
+    for k in range(2):
+        loft('Smooth folded rear feather',tag,[(side*.044,-.12,-.11+k*.045,.037,.047),
+            (side*.063,-.24,-.135+k*.048,.045,.055),
+            (side*.050,-.35,-.134+k*.042,.031,.040),
+            (side*.027,-.423,-.124+k*.038,.005,.009)],black,N=64,sub=12)
 
-# Soft layered neck feather detail conforming to the neck itself.
-# These leaf-shaped feather elevations are nearly flush, not detached objects.
-for ring,z0 in [(0,-.073),(1,.219)]:
-    vv=[];ff=[]
-    for k in range(15):
-        a0=k*2*pi/15+ring*.18
-        base=len(vv)
-        vv.append(ribbon_surface(a0,z0,.007))
-        N=28;RINGS=4
-        for r in range(1,RINGS+1):
-            t=r/RINGS
-            for i in range(N):
-                a=i*2*pi/N
-                theta=a0+.12*sin(a)*t*(.80+.20*cos(a))
-                z=z0+.045*cos(a)*t
-                vv.append(ribbon_surface(theta,z,.0015+.0055*(1-t*t)))
-        ff.extend((base,base+1+i,base+1+(i+1)%N) for i in range(N))
-        for r in range(RINGS-1):
-            u=base+1+r*N;v=u+N
-            ff.extend((u+i,v+i,v+(i+1)%N,u+(i+1)%N) for i in range(N))
-    add('Low relief neck feather hackles',vv,ff,faceglaze,'head')
+# The card's neck has smooth glazed sculpting: no floating feather patches.
 
 # Long, natural rooster sickle feathers sweep up and then curve backward, mixed
 # with shorter saddle feathers and a fanned tail. Thin feather edges are organic.
 # Main tail feathers still keep the famous Barcelos silhouette.
 feathers=[
- [(0,.010,-.006,.035,.035),(0,-.10,.18,.065,.089),(.012,-.22,.41,.070,.105),(.018,-.34,.63,.057,.105),(.015,-.39,.79,.036,.079),(.009,-.36,.88,.015,.038),(0,-.31,.91,.002,.004)],
- [(0,-.022,.012,.032,.036),(.026,-.16,.16,.059,.089),(.04,-.33,.36,.065,.105),(.043,-.47,.57,.047,.101),(.035,-.51,.71,.030,.075),(.025,-.48,.79,.012,.029),(.018,-.44,.81,.002,.004)],
- [(0,-.030,.008,.031,.040),(-.035,-.20,.13,.057,.084),(-.044,-.40,.29,.062,.103),(-.05,-.56,.45,.048,.095),(-.044,-.62,.57,.030,.060),(-.036,-.61,.64,.012,.027),(-.034,-.57,.66,.002,.004)],
- [(0,-.037,-.004,.032,.040),(.052,-.21,.08,.063,.078),(.075,-.45,.19,.064,.098),(.081,-.63,.32,.045,.089),(.08,-.70,.41,.027,.059),(.072,-.70,.47,.013,.028),(.062,-.66,.49,.002,.004)],
- [(0,-.042,-.010,.033,.040),(-.050,-.25,.04,.063,.078),(-.081,-.49,.12,.064,.087),(-.096,-.70,.23,.044,.080),(-.088,-.78,.31,.026,.057),(-.077,-.78,.35,.011,.025),(-.064,-.75,.37,.002,.004)],
+ [(0,.010,-.006,.035,.035),(0,-.10,.18,.065,.092),(0,-.22,.41,.070,.107),(0,-.34,.63,.057,.105),(0,-.42,.78,.036,.079),(0,-.40,.87,.015,.038),(0,-.34,.92,.002,.004)],
+ [(0,-.022,.012,.032,.036),(.012,-.18,.16,.059,.089),(.022,-.36,.37,.065,.105),(.025,-.55,.57,.047,.101),(.019,-.61,.71,.030,.075),(.010,-.60,.78,.012,.029),(0,-.55,.83,.002,.004)],
+ [(0,-.030,.008,.031,.040),(-.012,-.22,.13,.057,.084),(-.02,-.46,.29,.062,.103),(-.022,-.67,.43,.048,.095),(-.018,-.74,.56,.030,.060),(-.010,-.73,.63,.012,.027),(0,-.69,.67,.002,.004)],
+ [(0,-.037,-.004,.032,.040),(.012,-.24,.08,.063,.078),(.02,-.52,.19,.064,.098),(.019,-.77,.31,.045,.089),(.016,-.83,.40,.027,.059),(.010,-.84,.46,.013,.028),(0,-.80,.50,.002,.004)],
+ [(0,-.042,-.010,.033,.040),(-.012,-.27,.04,.063,.078),(-.020,-.56,.12,.064,.087),(-.021,-.82,.21,.044,.080),(-.017,-.90,.29,.026,.057),(-.010,-.93,.34,.011,.025),(0,-.90,.38,.002,.004)],
 ]
 main_tail_meshes=[]
 for i,c in enumerate(feathers):
-    main_tail_meshes.append(loft('Pointed sculpted tail feather %d'%i,'tail',[(x,y,z,a*.75,b) for x,y,z,a,b in c],tail if i%2==0 else black,N=72,sub=13))
+    main_tail_meshes.append(loft('Pointed sculpted tail feather %d'%i,'tail',[(x,y,z,a*.75,b) for x,y,z,a,b in c],tail if i%2==0 else black,N=82,sub=19))
 # Side saddle plumes feather softly into the body.
 for side in (-1,1):
     for j in range(3):
@@ -512,7 +521,7 @@ for tag in ('left','right'):
      (0,-.018,-.106,.076,.077),(0,-.033,-.157,.054,.051)],black,N=58,sub=11)
     shank=loft('Warm golden bent shank',tag,[(0,-.033,-.144,.049,.043),
        (0,-.050,-.181,.052,.044),(0,-.043,-.245,.046,.039),
-       (0,-.021,-.302,.040,.035),(0,-.008,-.339,.048,.040)],gold,N=58,sub=15)
+       (0,-.021,-.302,.040,.035),(0,-.008,-.339,.048,.040)],gold,N=80,sub=22)
     for v in shank.vertices:
         z=v.co.z
         if -.326<z<-.15:
@@ -526,9 +535,9 @@ for tag in ('left','right'):
         tg=tag+'_toe_'+str(k)
         loft('Plump jointed ceramic toe',tg,[(x*.16,.014,-.012,.032,.027),
           (x*.45,.055,-.019,.034,.032),(x*.78,y-.039,-.026,.031,.029),
-          (x,y,-.031,.022,.021)],gold,N=56,sub=12)
+          (x,y,-.031,.022,.021)],gold,N=84,sub=20)
         loft('Tapered glazed claw',tg,[(x,y-.009,-.022,.022,.021),
-             (x,y+.010,-.024,.018,.016),(x,y+.027,-.039,.003,.004)],nail,N=42,sub=9)
+             (x,y+.010,-.024,.018,.016),(x,y+.027,-.039,.003,.004)],nail,N=64,sub=16)
     loft('Strong backward hind toe',ft,[(0,.006,-.013,.028,.025),
          (-.012,-.044,-.027,.023,.019),(-.021,-.085,-.034,.012,.012)],gold,N=40,sub=10)
     loft('Rear claw tip',ft,[(-.020,-.078,-.027,.013,.012),(-.022,-.097,-.038,.003,.004)],nail,N=32,sub=7)

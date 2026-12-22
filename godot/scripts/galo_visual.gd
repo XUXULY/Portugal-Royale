@@ -2,7 +2,7 @@ class_name GaloVisual
 extends Node3D
 ## Runtime rig: every pose is evaluated continuously, no sprites or angular steps.
 const MODEL = preload("res://assets/galo.glb")
-const BLUE = Color("#1052bd")
+const BLUE = Color("#1851a9")
 const RED = Color("#a91c30")
 # Shared PBR surface resources; no team colour is applied to porcelain.
 static var _porcelain_cache: Dictionary = {}
@@ -95,6 +95,16 @@ func _apply_porcelain() -> void:
 				m.uv1_triplanar_sharpness = 4.0
 				m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 				m.texture_repeat = true
+				if key.begins_with("Porcelain painted wing"):
+					# The actual painted wing has baked UV enamel artwork; it
+					# follows the ceramic, and cannot intersect the surface.
+					m.albedo_color = Color.WHITE
+					m.albedo_texture = preload("res://assets/wing-artwork.png")
+					m.normal_texture = preload("res://assets/wing-normal.png")
+					m.roughness_texture = preload("res://assets/wing-roughness.png")
+					m.normal_scale = 0.30
+					m.uv1_triplanar = false
+					m.uv1_scale = Vector3.ONE
 				_porcelain_cache[key] = m
 			drawable.set_surface_override_material(surface,_porcelain_cache[key])
 			porcelain_surfaces+=1
@@ -109,8 +119,11 @@ func set_team(value: int) -> void:
 	m.albedo_texture = preload("res://assets/fabric-weave.png")
 	m.normal_enabled = true
 	m.normal_texture = preload("res://assets/fabric-normal.png")
-	m.normal_scale = 0.55
-	m.metallic_specular = 0.18
+	m.normal_scale = 0.85
+	m.metallic_specular = 0.19
+	m.rim_enabled = true
+	m.rim = 0.14
+	m.rim_tint = 0.44
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	m.texture_repeat = true
 	m.metallic = 0.0
@@ -181,8 +194,8 @@ func pose(state: String, t: float) -> void:
 	for i in range(2):
 		var direction := -1.0 if i==0 else 1.0
 		eyes[i].rotation = Vector3(-0.06*breath+0.10*f, gaze+direction*(0.12+0.08*f),0)
-		lids[i].rotation.x = 0.14 - 1.58*blink - 0.10*f
-		brows[i].rotation.z = direction*(0.025*b+0.038*f-0.014*breath)
+		lids[i].rotation.x = -0.035 - 1.47*blink - 0.10*f
+		brows[i].rotation.z = direction*(0.013*b+0.018*f-0.008*breath)
 		wings[i].rotation = Vector3(0.03*sin(w+direction*0.5), 0.02*stride*direction, direction*(0.017*breath+0.055*absf(stride)+0.12*f))
 		ribbon_ends[i].rotation = Vector3(0.13*sin(w*2.0+direction*0.7)+0.24*f,0.06*sin(w),direction*(0.06*sin(w+0.2)+0.06*f))
 	for i in range(2):

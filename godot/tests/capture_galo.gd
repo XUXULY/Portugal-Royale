@@ -17,18 +17,18 @@ func _capture() -> void:
 	lab.rotating = false
 	lab.paused = true
 	var poses := [
-		["repouso-azul",0,"idle",0.0,-1.85],
-		["marcha-azul",0,"walk",PI/2,-1.85],
-		["bicada-azul",0,"attack",0.22,-1.85],
-		["repouso-vermelho",1,"idle",0.0,-1.85],
+		["repouso-azul",0,"idle",0.0,-1.63],
+		["marcha-azul",0,"walk",PI/2,-1.63],
+		["bicada-azul",0,"attack",0.22,-1.63],
+		["repouso-vermelho",1,"idle",0.0,-1.63],
 		["perfil-vermelho",1,"idle",0.0,-0.98],
 		["costas-azul",0,"idle",0.0,0.65],
 		["frente-azul",0,"idle",0.0,-2.57],
 		["crista-perfil",0,"idle",0.0,-2.14,true],
 		["crista-frente",0,"idle",0.0,-2.57,true],
-		["crista-bicada",0,"attack",0.22,-1.85,true],
-		["detalhe-corpo-lenco",0,"idle",0.0,-1.85,"body"],
-		["detalhe-patas",0,"idle",0.0,-1.85,"feet"],
+		["crista-bicada",0,"attack",0.22,-1.63,true],
+		["detalhe-corpo-lenco",0,"idle",0.0,-1.63,"body"],
+		["detalhe-patas",0,"idle",0.0,-1.63,"feet"],
 		["detalhe-cauda",0,"idle",0.0,-1.55,"tail"]]
 	for p in poses:
 		lab.galo.set_team(p[1])
