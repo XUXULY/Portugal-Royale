@@ -40,13 +40,16 @@ nail=mat('Porcelain golden claws','#d98b22',.24,.40)
 cream=mat('Porcelain warm ivory','#efd1a0',.23,.41)
 green=mat('Porcelain enamel green','#178242',.21,.45)
 dot=mat('Porcelain ochre enamel dots','#d58d12',.22,.40)
-iris=mat('Amber textured iris','#ffffff',.19,.18)
+iris=mat('Amber textured iris','#ffffff',.28,.04)
+iris.node_tree.nodes.get('Principled BSDF').inputs['Specular IOR Level'].default_value=.30
 irisouter=mat('Dark limbal ring','#583315',.21,.1)
 irislite=mat('Golden iris flecks','#d48b20',.23,.1)
 pupil=mat('Eye pupil','#07090a',.10,.35)
 white=mat('Eye warm ivory sclera','#f3e4c9',.23,.22)
-cloth=mat('TeamRibbon','#155bbc',.96,.0)
-cloth.node_tree.nodes.get('Principled BSDF').inputs['Specular IOR Level'].default_value=.12
+cloth=mat('TeamRibbon','#155bbc',.97,.0)
+cloth.node_tree.nodes.get('Principled BSDF').inputs['Specular IOR Level'].default_value=.08
+cloth.node_tree.nodes.get('Principled BSDF').inputs['Sheen Weight'].default_value=0.
+cloth.node_tree.nodes.get('Principled BSDF').inputs['Sheen Roughness'].default_value=.85
 faceglaze=mat('Porcelain orbital ridge','#0b1220',.20,.48)
 parts=[]
 def add(name,vs,fs,m,group,uv=None):
@@ -105,8 +108,8 @@ skull=ell('Organic rounded skull and cheeks','head',(0,.095,.298),(.169,.173,.15
 # separate protruding eyeballs gave the character an artificial toy look.
 # Eye axis follows the curved head, with a gentle outward glance.
 EYE_R=.081
-socket_centers={side:Vector((side*.099,.151,.334)) for side in (-1,1)}
-socket_angles={side:-side*.80 for side in (-1,1)}
+socket_centers={side:Vector((side*.090,.168,.334)) for side in (-1,1)}
+socket_angles={side:-side*.62 for side in (-1,1)}
 skull_skin=BVHTree.FromPolygons([v.co.copy() for v in skull.vertices],[tuple(p.vertices) for p in skull.polygons])
 def clean_closed(mesh):
     bm=bmesh.new();bm.from_mesh(mesh)
@@ -114,27 +117,9 @@ def clean_closed(mesh):
     bmesh.ops.recalc_face_normals(bm,faces=list(bm.faces))
     bm.to_mesh(mesh);bm.free();mesh.update()
 clean_closed(skull)
-head_obj=bpy.data.objects.new('Temp skull',skull);scene.collection.objects.link(head_obj)
-for side in (-1,1):
-    center=socket_centers[side];Rz=Matrix.Rotation(socket_angles[side],3,'Z')
-    # Ellipsoidal, gently tilted opening: higher at the outer edge, lower
-    # towards the beak. Cut completely through the outer ceramic shell.
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=64,ring_count=40,location=center+Rz@Vector((0,.062,.007)))
-    cutter=bpy.context.object;cutter.name='Socket cutter'
-    tilt=Matrix.Rotation(-side*.29,3,'Y')
-    shape=Rz@tilt@Matrix.Diagonal(Vector((.077,.071,.050)))
-    for v in cutter.data.vertices:v.co=shape@v.co
-    bpy.context.view_layer.objects.active=head_obj
-    mod=head_obj.modifiers.new('Recessed eye cavity','BOOLEAN');mod.operation='DIFFERENCE';mod.solver='EXACT';mod.object=cutter
-    bpy.ops.object.modifier_apply(modifier=mod.name)
-    bpy.data.objects.remove(cutter,do_unlink=True)
-skull=head_obj.data
-for i,(mesh,group) in enumerate(parts):
-    if mesh.name.startswith('Organic rounded skull'):
-        parts[i]=(skull,group);break
-for f in skull.polygons:f.use_smooth=True
-bpy.data.objects.remove(head_obj,do_unlink=True)
-
+# Retain a continuous closed skull. Eyes are bounded optical patches
+# mounted in sculpted orbital rims, so no complete eyeball can protrude
+# through the skull at the lateral/rear edge.
 # The card has a pointed, low triangular bill with a continuous sloping
 # mouth line, rather than a round upper lump and a protruding lower lip.
 # Shape cross-sections explicitly so both halves share the same mouth edge.
@@ -250,275 +235,256 @@ comb_profile=[
 ]
 rows=interp_rows(comb_profile,8)
 vv=[];ff=[];N=72
-for y,base,top,w in rows:
-    top=max(base+.004,top);w=max(.0015,w)
+comb_roots=[]
+for oldy,unused,top,w in rows:
+    y=-.052+(oldy+.145)/.390*.284
+    # Every longitudinal cross-section is seated on the actual curved scalp.
+    # The taper terminates on the skull rather than hanging over it.
+    edge=min(1.,(y+.052)/.026,(.232-y)/.022)
+    edge=max(0.,edge);w=max(.0017,w*(.72+.28*edge))
     for i in range(N):
-        a=2*pi*i/N
-        t=.5+.5*cos(a)
-        # Comb is thicker near its base, tapering to a soft fleshy ridge
-        # on each tooth. Ridge remains vertically flattened from the front.
+        a=2*pi*i/N;t=.5+.5*cos(a)
         x=w*sin(a)*(.92+.20*sin(pi*t)-.35*t)
-        x+=.003*sin(14*y)*sin(pi*t)
-        vv.append((x,y,base+(top-base)*t))
+        hit,normal,idx,d=skull_skin.ray_cast(Vector((x,y,1.0)),Vector((0,0,-1)),1.0)
+        if hit is None:raise RuntimeError('Comb root missed skull at %.4f %.4f'%(x,y))
+        root=hit.z-.022
+        ztop=hit.z+(max(.012,top-hit.z))*edge
+        z=root+(ztop-root)*t
+        vv.append((x,y,z))
+    comb_roots.append((0,y,rows[0][1]))
 for j in range(len(rows)-1):
     for i in range(N):
         k=j*N+i;l=j*N+(i+1)%N
         ff.append((k,l,l+N,k+N))
 ff.extend([tuple(range(N-1,-1,-1)),tuple((len(rows)-1)*N+i for i in range(N))])
-crown=add('Sculpted continuous serrated five-point comb',vv,ff,red,'comb')
+crown=add('Comb with continuously embedded scalp root',vv,ff,red,'comb')
 clean_closed(crown)
 
-# Eyes sit inside a sculpted almond-shaped socket. The opening is shaded by a
-# sloping, organic eyelid: amber iris and pupil stay independently mobile.
-R=EYE_R
-def cap(name,g,r,theta,material,axis='y',N=48,M=12):
-    vv=[]
-    for j in range(M+1):
-        a=theta*j/M
-        for i in range(N):
-            b=i*2*pi/N
-            p=(r*sin(a)*cos(b),r*cos(a),r*sin(a)*sin(b))
-            if axis=='z':p=(p[0],p[2],p[1])
-            if axis=='-z':p=(p[0],p[2],-p[1])
-            vv.append(p)
-    ff=[(j*N+i,j*N+(i+1)%N,(j+1)*N+(i+1)%N,(j+1)*N+i) for j in range(M) for i in range(N)]
-    v0,v1,v2=[Vector(vv[i]) for i in ff[N][:3]]
-    if (v1-v0).cross(v2-v0).dot(v0)<0:ff=[tuple(reversed(f)) for f in ff]
-    return add(name,vv,ff,material,g)
-
-# Single optical iris disk, painted with a high-quality radial iris texture.
-# Sclera and iris share the same spherical eyeball, which turns as one.
+# Closed optical aperture construction. The sclera/iris exist only inside
+# the almond opening. This eliminates stray white surface fragments at ANY
+# viewing angle, rather than trying to cover an overlarge rotating sphere.
+# The same texture can move within the aperture in Godot (gaze). A deforming
+# upper lid covers the patch, without a rigid lid rotating into the beak.
 iris_nodes=iris.node_tree.nodes
 iris_tex=iris_nodes.new('ShaderNodeTexImage')
-iris_tex.image=bpy.data.images.load(str(ROOT/'godot/assets/galo-iris.png'))
+iris_tex.image=bpy.data.images.load(str(ROOT/'godot/assets/galo-eye-aperture.png'))
+iris_tex.extension='EXTEND'
 iris.node_tree.links.new(iris_tex.outputs['Color'],iris_nodes.get('Principled BSDF').inputs['Base Color'])
+lid_targets={}
+def orient_front(vv,ff):
+    # All eye patches face the outward local +Y direction.
+    for f in ff:
+        if len(f)<3:continue
+        a,b,c=[Vector(vv[i]) for i in f[:3]]
+        if (b-a).cross(c-a).length>1e-10:
+            return ff if (b-a).cross(c-a).y>0 else [tuple(reversed(f)) for f in ff]
+    return ff
 for tag,side in [('left',-1),('right',1)]:
-    socket=tag+'_socket';eye=tag+'_eye';lid=tag+'_lid';brow=tag+'_brow'
-    ell('Recessed eye sclera',eye,(0,0,0),(R,R,R),white,N=76,M=46)
-    # The iris texture contains the pupil, limbal ring and fine amber fibers.
-    vv=[];ff=[];uv=[];N=88;M=24;theta=.55
-    for j in range(M+1):
-        a=theta*j/M
-        for i in range(N+1):
-            b=2*pi*i/N
-            r=R+.0016
-            vv.append((r*sin(a)*cos(b),r*cos(a),r*sin(a)*sin(b)))
-            uv.append((.5+.5*sin(a)/sin(theta)*cos(b),.5+.5*sin(a)/sin(theta)*sin(b)))
-    for j in range(M):
-        for i in range(N):
-            a=j*(N+1)+i;ff.append((a,a+N+1,a+N+2,a+1))
-    v0,v1,v2=[Vector(vv[i]) for i in ff[N][:3]]
-    if (v1-v0).cross(v2-v0).dot(v0)<0:ff=[tuple(reversed(f)) for f in ff]
-    add('Continuous optical iris and pupil',vv,ff,iris,eye,uv)
-    # Blend the almond-shaped orbital rim into the surrounding head surface.
-    # This sits on the skull, unlike an inflated black sphere.
-    vv=[];ff=[];N=100;K=12;center=socket_centers[side];Rz=Matrix.Rotation(socket_angles[side],3,'Z')
+    socket=tag+'_socket';eye=tag+'_eye';lid=tag+'_lid'
+    center=socket_centers[side];Rz=Matrix.Rotation(socket_angles[side],3,'Z')
     inv=Rz.inverted()
-    for j in range(K+1):
+    def skin(x,z):
+        co,n,idx,d=skull_skin.ray_cast(center+Rz@Vector((x,.30,z)),Rz@Vector((0,-1,0)),.60)
+        if co is None:raise RuntimeError('Eye orbital silhouette missed skull %.4f %.4f'%(x,z))
+        return (inv@(co-center)).y
+    def xcoord(u):return side*u*(.069 if u>=0 else .043)
+    def line(u):return .030*u-.003
+    def top_z(u):return line(u)+.033*sqrt(max(0,1-u*u))
+    def bot_z(u):return line(u)-.041*sqrt(max(0,1-u*u))
+    def outline(a):
+        u=cos(a)
+        return xcoord(u),line(u)+(.033 if sin(a)>=0 else .041)*sin(a)
+    def optical_y(x,z):
+        return skin(x,z)+.0065+.0038*max(0.,1-(x/.075)**2-(z/.058)**2)
+    # Continuous eye surface: iris and sclera are a single physically bounded
+    # textured surface, not overlapping white and black volumes.
+    N=96;K=28;vv=[(0,optical_y(0,-.003),-.003)];uv=[(.50,.50-.003/.144)];ff=[]
+    for j in range(1,K+1):
         t=j/K
         for i in range(N):
-            a=2*pi*i/N
-            sx=.071*cos(a)
-            if side*sx<0:sx*=.77
-            sz=(.044 if sin(a)>0 else .052)*sin(a)+side*.30*sx-.004
-            rr=R+.0028
-            inner=Vector((sx,sqrt(max(.0002,rr*rr-sx*sx-sz*sz)),sz))
-            ox=sx*(1.12 if side*sx<0 else 1.28);oz=sz*1.32
-            world_origin=center+Rz@Vector((ox,.24,oz))
-            co,n,idx,d=skull_skin.ray_cast(world_origin,Rz@Vector((0,-1,0)),.45)
-            if co is None:
-                outer=Vector((ox,-.012,oz))
-            else:
-                outer=inv@(co-center)+Vector((0,.0013,0))
-            v=inner.lerp(outer,t)
-            # Cover the sclera all the way around the almond opening. A
-            # straight chord through the sphere would leave white slivers
-            # showing through the edge of the eyelid.
-            sphere=(R+.0034)**2-v.x*v.x-v.z*v.z
-            if sphere>0:
-                v.y=max(v.y,sqrt(sphere))
-            v.y+=.0025*sin(pi*t)
-            vv.append(tuple(v))
-    for j in range(K):
+            x,z=outline(2*pi*i/N);x*=t;z=-.003+(z+.003)*t
+            vv.append((x,optical_y(x,z),z));uv.append((.50+side*x/.144,.50+z/.144))
+    ff.extend([(0,1+i,1+(i+1)%N) for i in range(N)])
+    for j in range(K-1):
+        a=1+j*N;b=a+N
+        ff.extend([(a+i,b+i,b+(i+1)%N,a+(i+1)%N) for i in range(N)])
+    add('Bounded amber eye and ivory sclera',vv,orient_front(vv,ff),iris,eye,uv)
+    # A single sculpted ring fully surrounds the opening. The outside edge
+    # follows and penetrates the skull; the inside seats over the eye border.
+    # Upper ridge is noticeably fuller, lower ridge thin and rounded.
+    vv=[];ff=[];J=18
+    for j in range(J+1):
+        t=j/J
         for i in range(N):
-            ff.append((j*N+i,j*N+(i+1)%N,(j+1)*N+(i+1)%N,(j+1)*N+i))
-    add('Continuous ceramic eye socket rim',vv,ff,faceglaze,socket)
-    # A thin stationary orbital hood wraps the upper globe. It fills the
-    # space between the sloped almond aperture and the scalp, so the
-    # shortened eyelid cannot reveal an unintended white wedge above the eye.
-    # This is separate from the moving lid, and remains masked by the brow.
-    hoodv=[];hoodf=[];HN=90;HK=25
-    r=R+.00235
-    for j in range(HK+1):
-        t=j/HK
-        for i in range(HN+1):
-            a=pi*i/HN
-            sx=.071*cos(a)
-            if side*sx<0:sx*=.77
-            sz=.044*sin(a)+side*.30*sx-.004
-            direction=Vector((sx,sz)).normalized()
-            inner_angle=math.asin(min(.999,math.hypot(sx,sz)/r))
-            theta=inner_angle+(pi*.5-inner_angle)*t
-            x,z=direction*(r*sin(theta))
-            y=r*cos(theta)
-            hoodv.append((x,y,z))
-    for j in range(HK):
-        for i in range(HN):
-            k=j*(HN+1)+i
-            hoodf.append((k,k+1,k+HN+2,k+HN+1))
-    # Trim precisely to the beak's surface, not a front-view visual guess.
-    # Areas obscured inside the bill are removed with a small clearance.
+            a=2*pi*i/N;sina=sin(a);x,z=outline(a)
+            x*=.985;z=-.003+(z+.003)*.985
+            ox=x*(1.125 if side*x<0 else 1.28)
+            oz=z+(.025 if sina>=0 else .012)*sina
+            px=x+(ox-x)*t;pz=z+(oz-z)*t
+            # Smooth sculpted crease: no separate black strips across the eye.
+            ridge=(.004+.019*max(0,sina)**.70)*sin(pi*t)**.85
+            py=skin(px,pz)+(optical_y(x,z)-skin(x,z)+.003)*(1-t)-.004*t+ridge
+            vv.append((px,py,pz))
+    for j in range(J):
+        for i in range(N):
+            k=j*N+i;l=j*N+(i+1)%N;ff.append((k,l,l+N,k+N))
+    # Trim only the outer nasal underside at the adjacent bill. The optical
+    # patch itself remains clear; the rim ends on the black skull rather than
+    # touching the golden beak. No white sphere lies behind the trimmed rim.
     safe=[]
-    for v in hoodv:
+    for v in vv:
         p=center+Rz@Vector(v)
         q,n,i,d=bill_tree.ray_cast(Vector((side*.35,p.y,p.z)),Vector((-side,0,0)),.7)
-        nearest,n,ix,dist=bill_tree.find_nearest(p)
+        near,n,ix,dist=bill_tree.find_nearest(p)
         safe.append((q is None or side*(p.x-q.x)>.0022) and (dist is None or dist>.0022))
-    hoodf=[f for f in hoodf if all(safe[i] for i in f)]
-    used=sorted({i for f in hoodf for i in f});index={v:i for i,v in enumerate(used)}
-    add('Upper orbital porcelain hood',[hoodv[i] for i in used],[tuple(index[i] for i in f) for f in hoodf],faceglaze,socket)
-    # A thin rounded lower eyelid follows the actual sphere. It is embedded
-    # in the orbital rim and covers the exposed perimeter of the sclera.
-    ctl=[]
-    for j in range(19):
-        t=j/18;a=pi+t*pi
-        x=.068*cos(a)
-        if side*x<0:x*=.77
-        z=.046*sin(a)+side*.32*x-.004
-        y=sqrt(max(.0006,(R+.003)**2-x*x-z*z))
-        width=.0015+.0045*sin(pi*t)**.65
-        ctl.append((x,y+.0004,z,width,width*.92))
-    loft('Smooth lower socket eyelid fold',socket,ctl,faceglaze,N=42,sub=6)
+    ff=[f for f in ff if all(safe[i] for i in f)]
+    used=sorted({i for f in ff for i in f});index={v:i for i,v in enumerate(used)}
+    vv2=[vv[i] for i in used];ff2=[tuple(index[i] for i in f) for f in ff]
+    add('Continuous sculpted almond orbital rim',vv2,orient_front(vv2,ff2),faceglaze,socket)
+    # A soft upper eyelid deforms over the whole aperture. At rest it blends
+    # into the upper orbital ridge. Interpolate through an intermediate key
+    # to retain the convex contact surface while closing.
+    N=72;J=18
+    def lid_grid(progress):
+        v=[]
+        for i in range(N+1):
+            u=-.999+1.998*i/N;x=xcoord(u)*.985
+            top=top_z(u);bottom=bot_z(u)
+            height=max(.00020,top-bottom)
+            # upper edge overlaps into ring; lower edge sweeps down to
+            # lower lid. A tiny rounded rim remains visible at full blink.
+            upper=top+.0010*sqrt(max(0,1-u*u))
+            lower=top-height*(.045+.975*progress)
+            for j in range(J+1):
+                t=j/J;z=upper+(lower-upper)*t
+                y=optical_y(x,z)+.0032+.0014*sin(pi*t)
+                v.append((x,y,z))
+        return v
+    vv=lid_grid(0);ff=[]
+    for i in range(N):
+        for j in range(J):
+            k=i*(J+1)+j;ff.append((k,k+J+1,k+J+2,k+1))
+    add('Flexible upper eyelid',vv,orient_front(vv,ff),faceglaze,lid)
+    lid_targets[lid]=[('HalfBlink',lid_grid(.5)),('Blink',lid_grid(1.0))]
 
-    # Thin eyelid follows the optical sphere, not an external bulb.
-    upper_lid=cap('Sloping close-fitting upper eyelid',lid,R+.0031,1.22,faceglaze,'z',N=88,M=34)
-    # The upper lid slopes down towards the beak, not a circular eyelid
-    # floating above a wide-open eye. It is still a genuine moving joint.
-    tilt=Matrix.Rotation(-side*.30,3,'Y')
-    for v in upper_lid.vertices:
-        v.co=tilt@v.co
-        if side*v.co.x<-.033:
-            # Taper the nasal edge but keep it on the eye's curvature;
-            # even a fully closed eyelid cannot reach the golden bill.
-            oldx=v.co.x
-            v.co.x=side*(-.033+(side*oldx+.033)*.12)
-            scale=sqrt(max(.00001,(R+.0031)**2-v.co.x**2)/max(.00001,v.co.y**2+v.co.z**2))
-            v.co.y*=scale;v.co.z*=scale
-    upper_lid.update()
-    # Swept determined brow as in the illustration. Buried tips merge with
-    # its orbit; front end lowered towards the beak for a confident expression.
-    vv=[];ff=[];N=48;M=36
-    for j in range(M+1):
-        u=-1+2*j/M
-        x=side*u*(.055 if u<0 else .084)
-        z=.025+.029*(1-u*u)+.025*u
-        shape=sin(pi*j/M)**.65
-        radius=.007+.020*shape
-        for i in range(N):
-            a=2*pi*i/N
-            zz=z+radius*sin(a)
-            sphere_y=sqrt(max(0,(R+.003)**2-x*x-zz*zz))
-            world_origin=center+Rz@Vector((x,.25,zz))
-            co,n,idx,d=skull_skin.ray_cast(world_origin,Rz@Vector((0,-1,0)),.45)
-            skin_y=(inv@(co-center)).y if co is not None else -0.02
-            base_y=min(skin_y,sphere_y)-.010
-            top_y=max(base_y+.005,sqrt(max(.0,(R+.014)**2-x*x-zz*zz))+.007*shape)
-            y=(base_y+top_y)/2+(top_y-base_y)/2*cos(a)
-            vv.append((x,y,zz))
-    for j in range(M):
-        for i in range(N):
-            a=j*N+i;b=(j+1)*N+i
-            ff.append((a,b,(j+1)*N+(i+1)%N,j*N+(i+1)%N))
-    ff.extend([tuple(range(N-1,-1,-1)),tuple(M*N+i for i in range(N))])
-    if side==1:ff=[tuple(reversed(f)) for f in ff]
-    brow_mesh=add('Broad scalp-fitted expressive eyebrow',vv,ff,faceglaze,brow)
-    clean_closed(brow_mesh)
-
-# A carefully draped soft fabric neckerchief with actual UVs, thickness, folds,
-# a gathered knot and two shaped flaps. No rigid cylindrical belt.
+# True thin woven fabric. The wrap is derived from the exact neck surface.
+# A conservative envelope of the animated torso is used when laying out
+# the knot and ends; it prevents the cloth from cutting into the breast.
 neck_tree=BVHTree.FromPolygons([v.co.copy() for v in neck.vertices],[tuple(p.vertices) for p in neck.polygons])
+torso_tree=BVHTree.FromPolygons([v.co.copy() for v in body_mesh.vertices],[tuple(p.vertices) for p in body_mesh.polygons])
+# Godot head poses mapped to Blender axes: X left/right, Y front, Z up.
+# Include attack pitch extremes, idle yaw and walking position.
+head_samples=[]
+for pitch in [-.04,0.,.04]:
+    for yaw in [-.22,0.,.22]:
+        for shift in [-.026,.026]:
+            h=Matrix.Translation((0,.19+shift,.185-.007))@Matrix.Rotation(pitch,4,'X')@Matrix.Rotation(yaw,4,'Z')
+            head_samples.append((h,h.inverted()))
+def body_hit(origin,direction):
+    # Ray in head local space against every sampled torso pose; nearest hit
+    # from outside gives a collision-free outer envelope.
+    best=None;distance=10.
+    for H,I in head_samples:
+        o=H@origin;v=H.to_3x3()@direction
+        co,n,idx,d=torso_tree.ray_cast(o,v,2.0)
+        if co is not None and d<distance:
+            distance=d;best=I@co
+    return best
+def front_surface(x,z):
+    o=Vector((x,1.,z));d=Vector((0,-1,0));q=[]
+    for tree in [neck_tree]:
+        co,_,_,_=tree.ray_cast(o,d,2.0)
+        if co is not None:q.append(co.y)
+    co=body_hit(o,d)
+    if co is not None:q.append(co.y)
+    return max(q) if q else -.2
 def ribbon_surface(a,z,lift):
-    radial=Vector((cos(a),sin(a),0)); origin=Vector((0,.026,z))+radial*.5
-    co,normal,idx,dist=neck_tree.ray_cast(origin,-radial,1.0)
+    radial=Vector((cos(a),sin(a),0)); origin=Vector((0,.052,z))+radial*.6
+    co,normal,idx,dist=neck_tree.ray_cast(origin,-radial,1.2)
     if co is None:raise RuntimeError('Neck projection missed')
+    # The raised collar sits against the actual neck, not inside the body.
     return tuple(co+radial*lift)
-rv=[];rf=[];ru=[];RN=128;RM=28
-for j in range(RM+1):
-    t=j/RM
-    for i in range(RN+1):
-        a=i*2*pi/RN
-        # The cloth lies more deeply in front, with an irregular rolled top and
-        # several diagonal compression folds, stronger by the tied ends.
-        front=max(0,sin(a))**3
-        z=.099+.014*cos(a*2)+(t-.5)*(.099+.019*front)-.015*front+.004*sin(3*a+.6)
-        z+=.006*sin(2*pi*t+3*a)*sin(pi*t)
-        pleat=.0058*sin(3.4*pi*t+2*a+.55*sin(a*3))+.0027*sin(8*pi*t+4*a)
-        lift=.012+pleat+.005*sin(pi*t)+.003*cos(9*a)*sin(pi*t)**2
-        rv.append(ribbon_surface(a,z,lift));ru.append((i/RN*3.1,t*.64))
-for j in range(RM):
-    for i in range(RN):
-        k=j*(RN+1)+i;rf.append((k,k+1,k+RN+2,k+RN+1))
-# Inner layer and round stitched folded edges: the fabric has real thickness.
-outer_count=len(rv)
-for v in list(rv):
-    radial=Vector((v[0],v[1]-.026,0)).normalized()
-    rv.append(tuple(Vector(v)-radial*.0022))
-ru+=list(ru)
-rf += [tuple(outer_count+i for i in reversed(f)) for f in list(rf)]
+# A wrap with two soft draping folds. Small hem and irregular fabric edge,
+# without the thick, wavy, hard-looking rim from the previous revision.
+rv=[];rf=[];ru=[];RN=160;RM=38
+for layer in (0,1):
+    for j in range(RM+1):
+        t=j/RM
+        for i in range(RN+1):
+            a=i*2*pi/RN;front=max(0,sin(a));rear=max(0,-sin(a))
+            z=.133+.013*rear-.014*front+(t-.5)*(.060+.005*front)
+            z+=.0032*sin(3*a+1.2)*sin(pi*t)+.0035*sin(2*pi*t+3*a)+.0018*sin(2*a+.4)
+            # broad folds taper into the knot instead of sharp repetitive ribs
+            pleat=.0062*sin(2*pi*t+1.5*sin(a)+.5*cos(2*a))+.0026*sin(4*pi*t+a)*sin(pi*t)
+            lift=.0097+pleat+.0025*sin(pi*t)-.0018*layer
+            rv.append(ribbon_surface(a,z,max(.0045,lift)));ru.append((i/RN*3.0,t*.53))
+S=(RN+1)*(RM+1)
+for layer in (0,1):
+    for j in range(RM):
+        for i in range(RN):
+            k=layer*S+j*(RN+1)+i;f=(k,k+1,k+RN+2,k+RN+1)
+            rf.append(f if layer==0 else tuple(reversed(f)))
 for j in (0,RM):
     for i in range(RN):
         k=j*(RN+1)+i
-        rf.append((k,k+outer_count,k+1+outer_count,k+1) if j==0 else (k,k+1,k+1+outer_count,k+outer_count))
-add('Draped woven neckerchief with folded hems',rv,rf,cloth,'head',ru)
+        rf.append((k,k+S,k+1+S,k+1) if j==0 else (k,k+1,k+1+S,k+S))
+add('Soft folded thin cloth wrap',rv,rf,cloth,'head',ru)
+# Soft seam follows the edge of the draped wrap. Angular UVs are used only
+# for woven cotton detail, not a decorative plaid/checkerboard.
 for j in (0,RM):
     vv=[];ff=[];uv=[];n=12
     for k in range(RN+1):
-        p=Vector(rv[j*(RN+1)+k])
-        radial=Vector((p.x,p.y-.026,0)).normalized()
+        p=Vector(rv[j*(RN+1)+k]);radial=Vector((p.x,p.y-.052,0)).normalized()
         for m in range(n+1):
             a=2*pi*m/n
-            v=p+radial*(.0014*cos(a))+Vector((0,0,.0014*sin(a)))
-            vv.append(tuple(v));uv.append((k/RN*6,m/n*.22))
+            v=p+radial*(.0011*cos(a))+Vector((0,0,.0010*sin(a)))
+            vv.append(tuple(v));uv.append((k/RN*5,m/n*.08))
     for k in range(RN):
         for m in range(n):
             a=k*(n+1)+m;ff.append((a,a+1,a+n+2,a+n+1))
-    add('Rolled stitched cloth hem',vv,ff,cloth,'head',uv)
-
-# Gathered cloth knot is a squashed, twisted, folded form.
-knot_pos=ribbon_surface(pi/2,.073,.026)
-def clothell(name,g,cen,r,twist=0):
-    vv=[];ff=[];uv=[];N=44;M=24
-    for j in range(M+1):
-        a=pi*j/M
-        for i in range(N+1):
-            b=i*2*pi/N;f=1+.09*sin(b*5+a*3)+.045*cos(b*9-a*2)
-            v=Vector((r[0]*sin(a)*cos(b)*f,r[1]*sin(a)*sin(b)*f,r[2]*cos(a)))
-            v=Matrix.Rotation(twist+0.18*cos(a),3,'Y')@v
-            vv.append(tuple(v+Vector(cen)));uv.append((i/N*1.8,j/M*1.1))
-    for j in range(M):
-        for i in range(N):
-            k=j*(N+1)+i;ff.append((k,k+N+1,k+N+2,k+1))
-    add(name,vv,ff,cloth,g,uv)
-clothell('Gathered twisted fabric knot','head',knot_pos,(.043,.029,.036),.58)
-# The ends are sheets, curved and twisted, not tubes. A two-layer mesh creates
-# visible edge thickness; a crease runs down each end.
+    add('Soft flat rolled cloth edge',vv,ff,cloth,'head',uv)
+# Knot rests at the front of the wrap, below the wattles. It is an
+# irregular folded fabric volume, with every point clear of the body.
+knot_base=Vector(ribbon_surface(pi/2,.100,.024));knot_pos=Vector((.008,knot_base.y,.093))
+knot_pos.y=max(knot_pos.y,front_surface(knot_pos.x,knot_pos.z)+.027)
+vv=[];ff=[];uv=[];N=60;M=32
+for j in range(M+1):
+    a=pi*j/M
+    for i in range(N+1):
+        b=2*pi*i/N;f=1+.095*sin(4*b+1.6*a)+.035*sin(7*b-2*a)
+        v=Vector((.036*sin(a)*cos(b)*f,.023*sin(a)*sin(b)*f,.027*cos(a)))
+        v=Matrix.Rotation(.47+.15*cos(a),3,'Y')@v
+        p=v+knot_pos
+        p.y=max(p.y,front_surface(p.x,p.z)+.005)
+        vv.append(tuple(p));uv.append((i/N*1.25,j/M*.85))
+for j in range(M):
+    for i in range(N):
+        k=j*(N+1)+i;ff.append((k,k+N+1,k+N+2,k+1))
+add('Soft cloth tie knot',vv,ff,cloth,'head',uv)
+# Thin free hanging fabric flaps with real front/back faces and smooth
+# shape-key flutter. The roots remain fixed inside the cloth knot; the
+# free portions follow a conservatively collision-free drape.
+flutter_targets={}
 for side,tg in [(-1,'ribbon_left'),(1,'ribbon_right')]:
-    vv=[];ff=[];uv=[];N=18;M=28
+    vv=[];ff=[];uv=[];alt=[];N=24;M=38
     for layer in (0,1):
         for j in range(M+1):
             t=j/M
-            # flare away from the knot, then hang naturally with soft curled tips
-            cx=side*(.010+(.102 if side==1 else .097)*t-.011*t*t)
-            cz=-.010-(.111 if side==1 else .124)*t-.008*sin(pi*t)
-            cy=.004+.035*sin(pi*t)-.006*t+(.014*sin(t*4.7))
-            width=.002+.046*sin(pi*t)**.73
+            cx=side*(.011+.080*t-.015*t*t)
+            cz=-.013-(.098 if side==1 else .111)*t-.006*sin(pi*t)
+            width=.003+.034*sin(pi*t)**.78
             for k in range(N+1):
-                u=2*k/N-1
-                w=width*u
-                # perpendicular to diagonal length, with a folded central ridge
-                px=cx+w*.74; pz=cz+side*w*.67
-                py=cy+.014*cos(u*pi*1.6+t*3.0)*sin(pi*t)+.013*u*sin(t*4.7)+.003*sin(10*u+7*t)*sin(pi*t)+(.0011 if layer==0 else -.0011)
-                vv.append((px,py,pz));uv.append(((u+1)*.52,t*1.55))
+                u=2*k/N-1;w=width*u
+                x=cx+w*.82;z=cz+side*w*.58
+                # A broad central crease fades smoothly into a thin loose tip.
+                y=.004+.013*sin(pi*t)+.009*cos(u*pi*1.25+t*2.7)*sin(pi*t)+.010*u*sin(t*4.2)
+                xabs=knot_pos.x+x;zabs=knot_pos.z+z
+                desired=knot_pos.y+y
+                surface=front_surface(xabs,zabs)
+                yabs=max(desired,surface+.010+.002*sin(pi*t))+(0 if layer==0 else -.0018)
+                p=(x,yabs-knot_pos.y,z)
+                vv.append(p);uv.append(((u+1)*.66,t*1.0))
+                alt.append((p[0],p[1]+.021*t*t*(.83+.17*cos(u*pi)),p[2]))
     S=(N+1)*(M+1)
     for layer in (0,1):
         for j in range(M):
@@ -528,7 +494,11 @@ for side,tg in [(-1,'ribbon_left'),(1,'ribbon_right')]:
     for j in range(M):
         for i in (0,N):
             a=j*(N+1)+i;b=a+N+1;ff.append((a,b,b+S,a+S))
-    add('Folded hanging woven kerchief end',vv,ff,cloth,tg,uv)
+    for j in (0,M):
+        for i in range(N):
+            a=j*(N+1)+i;ff.append((a,a+S,a+1+S,a+1))
+    add('Flexible thin draped fabric flap',vv,ff,cloth,tg,uv)
+    flutter_targets[tg]=[('Flutter',alt)]
 
 # Project painted designs onto the actual model surface (including shallow
 # feather relief). The traditional shapes are still colourful porcelain paint.
@@ -723,15 +693,15 @@ for tag,s in [('left',-1),('right',1)]:
     joints[tag+'_wing']=joint(capname+'Wing',body,(s*.195,.120,.070))
     socket=joint(capname+'Socket',head,socket_centers[s],socket_angles[s])
     joints[tag+'_socket']=socket
-    joints[tag+'_eye']=joint(capname+'Eye',socket,rz=s*.41)
-    joints[tag+'_lid']=joint(capname+'Lid',socket);joints[tag+'_lid'].rotation_euler.x=-.06
+    joints[tag+'_eye']=joint(capname+'Eye',socket)
+    joints[tag+'_lid']=joint(capname+'Lid',socket)
     joints[tag+'_brow']=joint(capname+'Brow',socket)
 
 # Keep sculpted articulating geometry efficient. Blender's collapse modifier
 # respects UV/material surfaces; microdetails remain in textures. No decimation
 # of the optical eyes, lids, or cloth tips (and never of the leg morph targets).
 for i,(mesh,g) in enumerate(parts):
-    if len(mesh.polygons)<1700 or any(k in g for k in ('eye','lid','brow','socket','ribbon')):continue
+    if mesh.materials[0]==cloth or len(mesh.polygons)<1700 or any(k in g for k in ('eye','lid','brow','socket','ribbon')):continue
     ratio=.50 if g in ('head','body','tail','comb','left_wing','right_wing','jaw') else .67
     o=bpy.data.objects.new('Temp optimize sculpt',mesh);scene.collection.objects.link(o)
     bpy.context.view_layer.objects.active=o;o.select_set(True)
@@ -767,6 +737,14 @@ for (g,iscloth),entries in bygroup.items():
         layer=mesh.uv_layers.new(name='UVMap')
         for l,v in zip(layer.data,uv):l.uv=v
     obj=bpy.data.objects.new(name,mesh);scene.collection.objects.link(obj);obj.parent=joints[g]
+    targets=lid_targets.get(g) or flutter_targets.get(g)
+    if targets:
+        obj.shape_key_add(name='Basis',from_mix=False)
+        for key_name,coords in targets:
+            assert len(coords)==len(obj.data.vertices)
+            key=obj.shape_key_add(name=key_name,from_mix=False)
+            for i,co in enumerate(coords):key.data[i].co=co
+            key.value=0.0
 
 destination=OUT/'galo-360.glb'
 # Assign UVs to smooth solid ceramic surfaces; fine craze texture is not
@@ -791,7 +769,7 @@ def load_tex(name,noncolor=False):
     if noncolor:i.colorspace_settings.name='Non-Color'
     return i
 por_rough=load_tex('porcelain-roughness.png',True);por_normal=load_tex('porcelain-normal.png',True)
-weave=load_tex('fabric-360-weave.png');fabric_normal=load_tex('fabric-360-normal.png',True)
+weave=load_tex('fabric-360-v3-weave.png');fabric_normal=load_tex('fabric-360-v3-normal.png',True)
 # High-fidelity 4K wing painting generated separately from the eight views.
 wing_tex=bpy.data.images.load(str(OUT/'wing-artwork-360.png'));tail_tex=bpy.data.images.load(str(OUT/'tail-artwork-360.png'));wing_rough=por_rough
 por_albedo=load_tex('porcelain-albedo.png')
@@ -811,7 +789,7 @@ for m in list(bpy.data.materials):
         # runtime can tint the blue/red scarf without changing porcelain.
         tex=nodes.new('ShaderNodeTexImage');tex.image=weave
         mix=nodes.new('ShaderNodeMixRGB');mix.blend_type='MULTIPLY';mix.inputs[0].default_value=1;mix.inputs[1].default_value=(*rgb('#155bbc'),1);links.new(tex.outputs['Color'],mix.inputs[2]);links.new(mix.outputs[0],bs.inputs['Base Color'])
-        normal=nodes.new('ShaderNodeTexImage');normal.image=fabric_normal;nm=nodes.new('ShaderNodeNormalMap');nm.inputs['Strength'].default_value=1.0;links.new(normal.outputs['Color'],nm.inputs['Color']);links.new(nm.outputs['Normal'],bs.inputs['Normal'])
+        normal=nodes.new('ShaderNodeTexImage');normal.image=fabric_normal;nm=nodes.new('ShaderNodeNormalMap');nm.inputs['Strength'].default_value=.60;links.new(normal.outputs['Color'],nm.inputs['Color']);links.new(nm.outputs['Normal'],bs.inputs['Normal'])
 # Store the isolated editable Blender source, with original textures packed.
 for i in bpy.data.images:
     if i.source=='FILE':i.pack()

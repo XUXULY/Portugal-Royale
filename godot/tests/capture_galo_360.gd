@@ -23,6 +23,11 @@ func _capture() -> void:
 	assert(galo.porcelain_surfaces > 10)
 	assert(galo.ribbon_meshes.size() == 3)
 	assert(galo.leg_sculpts.size() == 2)
+	assert(galo.lid_meshes.size() == 2)
+	assert(galo.eye_materials.size() == 2)
+	for i in range(2):
+		assert(galo.lid_meshes[i].get_blend_shape_count() == 2)
+		assert(galo.ribbon_meshes[i].get_blend_shape_count() == 1)
 	var triangles := 0
 	for m in galo.model.find_children("*","MeshInstance3D",true,false):
 		for surface in m.mesh.get_surface_count():
@@ -50,7 +55,11 @@ func _capture() -> void:
 			galo.pose("attack",t)
 	galo.expression_clock=3.5
 	galo.pose("idle",0.0)
-	print("GALO 360 VERIFIED: ",triangles," triangles; ", galo.porcelain_surfaces," porcelain material surfaces; legs have five morphs each; idle, walk, attack, blink, red and blue scarf.")
+	for mesh in galo.lid_meshes:
+		assert(mesh.get_blend_shape_value(1) > 0.95, "Blink shape did not deform")
+	for i in range(2):
+		assert(galo.ribbon_meshes[i].get_blend_shape_value(0) > 0.0, "Textile did not flutter")
+	print("GALO 360 VERIFIED: ",triangles," triangles; ", galo.porcelain_surfaces," porcelain material surfaces; legs have five morphs each; idle, walk, attack, blink morphs, textile flutter, red and blue scarf.")
 	if verify_only:
 		quit(0)
 		return

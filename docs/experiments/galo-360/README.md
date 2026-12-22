@@ -2,15 +2,14 @@
 
 [Referência das oito vistas](turnaround-reference.png). Modelo 3D original, produzido em Blender com geometria articulada, crista unificada, volumes da cauda e proporções revistas com base nas vistas de frente e perfil. As duas texturas de esmalte (asas e cauda) são UV 4096 × 4096, sem iluminação fixa; a porcelana inclui rugosidade e normal de microcraquelado. O lenço é uma superfície têxtil separada com normal de tecido e alteração de equipa. O galo permanece na branch experimental, sem substituir o personagem aprovado na main.
 
-## Revisão 2 – ajustes pedidos (22/12/2026)
+## Revisão 3 – crista, olhos e tecido (22/12/2026)
 
-- Crista única de cinco pontas, fina no eixo lateral, ligada ao crânio.
-- Cinco penas na cauda, num leque compacto (antes onze).
-- Narinas recuadas em relação à ponta, no trecho entre a face e o centro do bico.
-- Cantos das pálpebras e órbitas recortados; teste de interseção com o bico superior em 30 poses de piscar.
-- Lenço de algodão com vincos, espessura reduzida, cor e normal de trama; rugosidade 0,96, sem verniz.
+- A crista segue o contorno do crânio: projeção de cada corte sobre o couro cabeludo, com raiz inserida na malha.
+- Olho como superfície ótica delimitada (não uma esfera branca por trás da cabeça). Íris integrada na textura e deslocável na abertura; pálpebra com dois alvos de deformação para piscar. Contorno orbital aparado junto ao bico.
+- Lenço de algodão mate com tecido fino, dobras e pontas que se deformam por morph targets, em vez de uma rotação rígida. Pequena correção do arco da cabeça na bicada para evitar atravessar o peito.
+- Testes sobre o Blender e o próprio GLB reimportado: 79 posições da raiz, 21 fechos das pálpebras, 93 poses do corpo e 558 combinações de tecido/pose sem cruzamentos com crânio/pescoço e peito nas amostras. Não é uma simulação física completa de tecido nem uma prova para todas as poses possíveis.
 
-A revisão 2 contém 265 443 triângulos. O teste de importação e de articulação em Godot 4.8 passou. As capturas em `godot-captures/` correspondem à revisão **anterior**; a revisão 2 terá capturas próprias pelo workflow.
+O modelo mantém cinco penas, o bico e o restante corpo da revisão 2. Tem 249 641 triângulos. O teste de importação e de articulação em Godot 4.8 passou. As capturas em `godot-captures/` correspondem à primeira revisão; as do novo workflow são específicas à revisão 3.
 
 ## Abrir o modelo
 
@@ -20,9 +19,9 @@ Importe `godot/assets/galo-360/galo-360.gltf` no Blender ou Godot. Mantenha todo
 
 ```
 python tools/create-galo-360-textures.py
-python tools/make-galo-360-fabric.py
+python tools/make-galo-360-v3-materials.py
 blender -b -t 8 --python tools/create-galo-360.py
 python tools/export-galo-360-gltf.py /tmp/galo360/galo-360.glb godot/assets/galo-360
 ```
 
-A geometria tem 265443 triângulos, mais do que uma eventual edição otimizada para o jogo. O visual é uma aproximação esculpida das vistas, não uma correspondência pixel-a-pixel; a folha conceptual não consiste em câmaras calibradas (há pequenas diferenças entre poses e perspetivas). Ainda requer revisão artística e otimização antes de integração em combate.
+A geometria tem 249641 triângulos, mais do que uma eventual edição otimizada para o jogo. O visual é uma aproximação esculpida das vistas, não uma correspondência pixel-a-pixel; a folha conceptual não consiste em câmaras calibradas (há pequenas diferenças entre poses e perspetivas). Ainda requer revisão artística e otimização antes de integração em combate.

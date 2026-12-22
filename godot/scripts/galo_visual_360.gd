@@ -24,7 +24,8 @@ var toes: Array[Node3D] = []
 var leg_sculpts: Array[MeshInstance3D] = []
 var eyes: Array[Node3D] = []
 var lids: Array[Node3D] = []
-var brows: Array[Node3D] = []
+var lid_meshes: Array[MeshInstance3D] = []
+var eye_materials: Array[StandardMaterial3D] = []
 var jaw: Node3D
 var wattles: Node3D
 var comb: Node3D
@@ -55,13 +56,19 @@ func _ready() -> void:
 			toes.append(model.find_child(side+"Toe"+str(k), true, false) as Node3D)
 		eyes.append(model.find_child(side+"Eye", true, false) as Node3D)
 		lids.append(model.find_child(side+"Lid", true, false) as Node3D)
-		brows.append(model.find_child(side+"Brow", true, false) as Node3D)
+		var optical := eyes.back().find_child(side+"EyeMesh", true, false) as MeshInstance3D
+		assert(optical != null, "Missing optical aperture")
+		var optical_material := optical.mesh.surface_get_material(0).duplicate() as StandardMaterial3D
+		optical_material.texture_repeat = false
+		optical.set_surface_override_material(0,optical_material)
+		eye_materials.append(optical_material)
+		lid_meshes.append(lids.back().find_child(side+"LidMesh", true, false) as MeshInstance3D)
 		var ribbon_end := model.find_child("Ribbon"+side, true, false) as Node3D
 		ribbon_ends.append(ribbon_end)
 		ribbon_meshes.append(ribbon_end.find_child("Ribbon"+side+"Cloth", true, false) as MeshInstance3D)
 	ribbon_meshes.append(ribbon)
 	assert(rig and body and head and tail and left_leg and right_leg and ribbon and jaw and wattles and comb, "Galo: missing rig joint")
-	for joint in wings+feet+toes+eyes+lids+brows+ribbon_ends+leg_sculpts:
+	for joint in wings+feet+toes+eyes+lids+lid_meshes+ribbon_ends+leg_sculpts:
 		assert(joint != null, "Galo: missing facial/body articulation")
 	_apply_porcelain()
 	set_team(team)
@@ -95,15 +102,15 @@ func set_team(value: int) -> void:
 		return
 	var m := StandardMaterial3D.new()
 	m.albedo_color = BLUE if team == 0 else RED
-	m.roughness = 0.96
-	m.albedo_texture = preload("res://assets/fabric-360-weave.png")
+	m.roughness = 0.97
+	m.albedo_texture = preload("res://assets/fabric-360-v3-weave.png")
 	m.normal_enabled = true
-	m.normal_texture = preload("res://assets/fabric-360-normal.png")
-	m.normal_scale = 1.0
-	m.metallic_specular = 0.12
+	m.normal_texture = preload("res://assets/fabric-360-v3-normal.png")
+	m.normal_scale = 0.60
+	m.metallic_specular = 0.08
 	m.rim_enabled = true
-	m.rim = 0.07
-	m.rim_tint = 0.35
+	m.rim = 0.22
+	m.rim_tint = 0.65
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	m.texture_repeat = true
 	m.metallic = 0.0
@@ -158,7 +165,9 @@ func pose(state: String, t: float) -> void:
 	body.rotation = Vector3(0.3 * b - 0.55 * f, 0, stride * 0.045)
 	body.scale = Vector3(1.0+0.009*breath,1.0+0.014*breath,1.0+0.008*breath)
 	head.scale = Vector3.ONE
-	head.position = Vector3(0, 0.185+0.006*breath, -0.19 - (sin(w * 2.0) * 0.025 if walk else 0.0))
+	# Small head arc correction to keep the anchored textile off the chest
+	# through the peck. The comb and neck stay attached to the head.
+	head.position = Vector3(0, 0.185+0.006*breath+0.080*f+0.044*b, -0.19 - (sin(w * 2.0) * 0.025 if walk else 0.0)-0.100*f-0.022*b)
 	head.rotation = Vector3(0.3 * b - 0.75 * f + (0.035*sin(w*2.0) if walk else 0.025*breath), -sin(w) * 0.22 if idle else 0.0, -0.026*sin(w))
 	tail.rotation = Vector3(-0.09*b+0.16*f+0.025*sin(w*2.0+0.4), 0.04*sin(w), sin(w) * 0.09)
 	# Live facial animation, breathing and secondary motion. Eye rotation is
@@ -174,11 +183,19 @@ func pose(state: String, t: float) -> void:
 	comb.rotation = Vector3.ZERO
 	for i in range(2):
 		var direction := -1.0 if i==0 else 1.0
-		eyes[i].rotation = Vector3(-0.06*breath+0.10*f, gaze+direction*(0.40+0.08*f),0)
-		lids[i].rotation.x = -0.07 - 1.34*blink - 0.10*f
-		brows[i].rotation.z = direction*(0.013*b+0.018*f-0.008*breath)
+		# The aperture stays fixed to the skull; only the iris moves within it.
+		eyes[i].rotation = Vector3.ZERO
+		eye_materials[i].uv1_offset = Vector3(direction * gaze * 0.28 + f * 0.018, 0.012 * breath - f * 0.012, 0.0)
+		lids[i].rotation = Vector3.ZERO
+		var closure := clampf(blink + 0.08*f,0.0,1.0)
+		_set_morph(lid_meshes[i],"HalfBlink",1.0-absf(closure*2.0-1.0))
+		_set_morph(lid_meshes[i],"Blink",maxf(0.0,closure*2.0-1.0))
 		wings[i].rotation = Vector3(0.03*sin(w+direction*0.5), 0.02*stride*direction, direction*(0.017*breath+0.055*absf(stride)+0.12*f))
-		ribbon_ends[i].rotation = Vector3(0.13*sin(w*2.0+direction*0.7)+0.24*f,0.06*sin(w),direction*(0.06*sin(w+0.2)+0.06*f))
+		# The roots remain tied to the band. The free ends bend with a
+		# collision-checked shape deformation instead of swinging rigidly.
+		ribbon_ends[i].rotation = Vector3.ZERO
+		var flutter := clampf(0.18 + (0.28 if walk else 0.09) * (0.5+0.5*sin(w*2.0+direction*0.7)) + 0.42*f,0.0,1.0)
+		_set_morph(ribbon_meshes[i],"Flutter",flutter)
 	for i in range(2):
 		var leg: Node3D = left_leg if i == 0 else right_leg
 		var signum := 1.0 if i == 0 else -1.0
@@ -213,3 +230,9 @@ func _deform_leg(index: int, ankle: float, curl: float) -> void:
 			"BackCurl": weight = a*c if not forward else 0.0
 			"ForwardCurl": weight = a*c if forward else 0.0
 		mesh.set_blend_shape_value(k,weight)
+
+func _set_morph(mesh: MeshInstance3D, morph: String, weight: float) -> void:
+	for k in range(mesh.get_blend_shape_count()):
+		if str((mesh.mesh as ArrayMesh).get_blend_shape_name(k)) == morph:
+			mesh.set_blend_shape_value(k,weight)
+			return
