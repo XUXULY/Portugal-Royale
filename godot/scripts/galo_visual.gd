@@ -202,7 +202,7 @@ func pose(state: String, t: float) -> void:
 	for i in range(2):
 		var leg: Node3D = left_leg if i == 0 else right_leg
 		var signum := 1.0 if i == 0 else -1.0
-		var a := stride * signum * 0.64 if walk else signum * 0.32
+		var a := stride * signum * 0.64 if walk else -signum * 0.32
 		var y := 0.384 + 0.339 * (cos(a) - 1.0) - 0.008 * sin(a)
 		if walk:
 			var sole := -0.384 * cos(a) - 0.072 * sin(a)
