@@ -98,7 +98,7 @@ body_mesh=parts[-1][0]
 neck=loft('Curved muscular neck','head',[(0,-.10,-.18,.182,.164),(0,-.062,-.06,.165,.135),
  (0,.015,.065,.132,.113),(0,.061,.17,.095,.089),(0,.093,.26,.083,.086),
  (0,.11,.342,.050,.055)],black,N=64,sub=10)
-ell('Feathered cheek and skull','head',(0,.095,.285),(.139,.154,.132),black,rx=-.13,N=64,M=42)
+skull=ell('Feathered cheek and skull','head',(0,.095,.285),(.139,.154,.132),black,rx=-.13,N=64,M=42)
 # Actual rooster's hooked pointed beak. Muted amber, with nostrils and a lower jaw.
 loft('Upper hooked bill','head',[(0,.202,.298,.078,.054),(0,.251,.296,.073,.047),
  (0,.303,.278,.043,.039),(0,.346,.247,.014,.017),(0,.351,.238,.003,.004)],gold,N=42,sub=10)
@@ -113,13 +113,17 @@ for side in (-1,1):
     # A little natural ear-lobe, under and behind the eye.
     ell('Black ear feather region','head',(side*.101,.037,.239),(.027,.047,.048),black,rx=.3,N=30,M=18)
 
-# One continuous sculpted comb, with an irregular serrated red top and thin edges.
-# No separate inflated balls: profiles produce a single fleshy shape.
-comb_ctl=[(-.188,-.029,.025,.006),(-.162,-.025,.105,.032),(-.137,-.023,.151,.052),
- (-.115,-.019,.098,.039),(-.075,-.018,.190,.055),(-.048,-.018,.132,.041),
- (-.010,-.016,.205,.056),(.026,-.018,.140,.041),(.063,-.022,.183,.053),
- (.096,-.027,.100,.035),(.126,-.037,.126,.040),(.147,-.046,.056,.018),
- (.154,-.053,-.035,.004)]
+# Red fleshy comb grown out of the curved scalp, not an ornament hovering
+# on a pivot. Project every root section onto the actual skull surface.
+# All rings extend into the black skull and share its transform.
+# Front/back are tapered into the scalp. Rounded irregular lobes retain
+# the identity of the card, with a continuous broad, fleshy root.
+comb_ctl=[(-.036,.007,.008),(-.019,.043,.027),(.002,.086,.041),
+ (.019,.121,.047),(.035,.087,.042),
+ (.057,.152,.051),(.078,.173,.055),(.096,.117,.045),
+ (.119,.160,.052),(.141,.133,.048),(.153,.082,.038),
+ (.171,.115,.043),(.188,.083,.037),(.202,.044,.026),
+ (.215,.012,.013),(.221,.001,.005)]
 def interp_rows(ctrl,sub=6):
     out=[]
     for i in range(len(ctrl)-1):
@@ -127,17 +131,34 @@ def interp_rows(ctrl,sub=6):
         for j in range(sub):
             t=j/sub;out.append(tuple(.5*(2*b[k]+(-a[k]+c[k])*t+(2*a[k]-5*b[k]+4*c[k]-d[k])*t*t+(-a[k]+3*b[k]-3*c[k]+d[k])*t*t*t) for k in range(len(b))))
     return out+[ctrl[-1]]
-N=48; vv=[];ff=[]
-for y,low,high,thick in interp_rows(comb_ctl,7):
+skull_tree=BVHTree.FromPolygons([v.co.copy() for v in skull.vertices],
+                                  [tuple(p.vertices) for p in skull.polygons])
+def scalp(x,y):
+    co,normal,idx,dist=skull_tree.ray_cast(Vector((x,y,.70)),Vector((0,0,-1)),1.0)
+    if co is None: raise RuntimeError(f"Comb root outside skull: {x}, {y}")
+    return co.z
+N=64; vv=[]; ff=[]; rows=interp_rows(comb_ctl,8)
+for y,height,thick in rows:
+    height=max(.001,height);thick=max(.004,thick)
+    # At the scalp, the base is wide and buried: every root remains inside
+    # the skull even at its edges; the tips curve slightly towards the nape.
     for i in range(N):
-        a=i*2*pi/N
-        z=(high+low)*.5+(high-low)*.5*cos(a)
-        x=sin(a)*max(.002,thick)*(.82+.18*cos(a))*(1+.024*sin(y*57))
-        vv.append((x,y,z))
-for j in range(len(vv)//N-1):
+        a=2*pi*i/N
+        t=(1+cos(a))*.5
+        x=sin(a)*thick*(1.12-.25*t)
+        root=scalp(x,y)-.023
+        tip=scalp(0,y)+height
+        z=root+(tip-root)*t
+        y_curve=y-.018*t*t*min(1.0,height/.10)
+        vv.append((x,y_curve,z))
+    # Independent generator check: the ring's bottom must be inside
+    # the skull and its visible apex above it except at the tapered tips.
+    rootv=vv[-N+N//2]
+    assert rootv[2] < scalp(rootv[0],rootv[1])-.020, "Comb root is not connected"
+for j in range(len(rows)-1):
     for i in range(N):ff.append((j*N+i,(j+1)*N+i,(j+1)*N+(i+1)%N,j*N+(i+1)%N))
 ff.extend([tuple(range(N-1,-1,-1)),tuple(len(vv)-N+i for i in range(N))])
-add('One continuous roosters comb',vv,[tuple(reversed(f)) for f in ff],red,'comb')
+add('Scalp-fitted continuous rooster comb',vv,[tuple(reversed(f)) for f in ff],red,'comb')
 
 # Eyes sit inside a sculpted almond-shaped socket. The opening is shaded by a
 # sloping, organic eyelid: amber iris and pupil stay independently mobile.
@@ -447,7 +468,7 @@ rig=joint('Rig');body=joint('Body',rig,(0,0,.53));head=joint('Head',body,(0,.19,
 joints={'body':body,'head':head,'tail':joint('Tail',body,(0,-.27,.11)),
         'jaw':joint('Jaw',head,(0,.203,.246)),
         'wattle':joint('Wattles',head,(0,.215,.226)),
-        'comb':joint('Comb',head,(0,.085,.391)),
+        'comb':joint('Comb',head),
         'ribbon_left':joint('RibbonLeft',head,knot_pos),
         'ribbon_right':joint('RibbonRight',head,knot_pos)}
 for tag,s in [('left',-1),('right',1)]:

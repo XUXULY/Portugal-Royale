@@ -21,11 +21,21 @@ func _capture() -> void:
 		["marcha-azul",0,"walk",PI/2,-1.85],
 		["bicada-azul",0,"attack",0.22,-1.85],
 		["repouso-vermelho",1,"idle",0.0,-1.85],
-		["perfil-vermelho",1,"idle",0.0,-0.98]]
+		["perfil-vermelho",1,"idle",0.0,-0.98],
+		["crista-perfil",0,"idle",0.0,-2.14,true],
+		["crista-frente",0,"idle",0.0,-2.57,true],
+		["crista-bicada",0,"attack",0.22,-1.85,true]]
 	for p in poses:
 		lab.galo.set_team(p[1])
 		lab.galo.rotation.y=p[4]
 		lab.galo.pose(p[2],p[3])
+		if p.size()>5 and p[5]:
+			# The same actual game mesh and graphics, with the inspection
+			# camera moved closer to the crest. No alternate render.
+			var focus: Vector3 = lab.galo.head.to_global(Vector3(0,0.39,-0.095))
+			lab.camera.position = focus + Vector3(4.0,1.3,6.2)
+			lab.camera.look_at(focus)
+			lab.camera.size = 1.22
 		await process_frame
 		await RenderingServer.frame_post_draw
 		var shot := root.get_texture().get_image()

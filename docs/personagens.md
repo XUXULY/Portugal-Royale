@@ -6,7 +6,7 @@ Direção visual proposta: personagens 3D cartoon estilizados, com volumes expre
 
 | Unidade | ID | Estado |
 |---|---|---|
-| Galo de Barcelos | galo | Revisão 6 Godot (anatomia de ave, textura do lenço e rig); a aguardar aprovação visual no motor |
+| Galo de Barcelos | galo | Revisão 7 Godot (crista encaixada no crânio); a aguardar aprovação visual no motor |
 | Caretos | careto | Por recriar |
 | Besteiros | besteiro | Por recriar |
 | Andorinhas | andorinha | Por recriar |
@@ -82,3 +82,8 @@ Vistas históricas offline da revisão 5: [frente](previews/galo-front.jpg), [co
 A captura fornecida pelo utilizador do laboratório mostrou diferenças de iluminação, textura e anatomia relativamente aos estudos offline da revisão 5. A nova escultura move-se como uma ave em vez de um boneco: silhueta alongada, crista contínua, penas curvas, asas com penas em relevo, tarsos, pés, dedos com flexão e garras. O tratamento de porcelana é o brilho no material preto. Os olhos têm cavidade e abertura mais amendoada, íris âmbar, pupila e pálpebras móveis. O pano tem geometria de superfície dobrada, trama, nó e pontas, não uma correia rígida; a seleção de equipa usa as mesmas texturas e UVs. Redução da intensidade das fontes de luz e do ambiente para evitar realces estourados.
 
 Importação e testes de comportamento em Godot 4.8 passaram, incluindo a presença dos mapas de textura do lenço e dos novos dedos articulados. A aparência no GPU tem de ser validada **dentro do Godot**. O laboratório guarda uma captura real com um botão, e o teste de captura e workflow geram PNGs do viewport quando executados com uma janela gráfica. Os PNGs antigos da revisão 5 não são usados como validação visual da revisão 6.
+
+
+### Revisão 7 — ligação da crista ao crânio
+
+A crista vermelha foi reconstruída como uma peça contínua com base projetada sobre a superfície real do crânio, com raízes enterradas e extremidades afuniladas. A articulação da crista deixou de rodar independentemente: acompanha integralmente a cabeça nas animações. O novo teste de geometria verifica nove secções da malha importada, além de 183 poses de repouso, marcha e ataque. Os testes de funcionamento e regras de combate continuam a passar. As capturas de detalhe são produzidas no próprio laboratório do Godot 4.8, não no Blender.

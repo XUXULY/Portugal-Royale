@@ -6,6 +6,67 @@ func check(condition: bool, message: String) -> void:
 		push_error("FAIL: "+message)
 	else:print("PASS: "+message)
 
+# Inspect the imported triangle surfaces, not just bounding boxes. A vertical
+# line through each crest section must meet the skull and both sides of the
+# comb, with a measurable overlap (buried root) and a visible red tip.
+func local_faces(mesh_node: MeshInstance3D, relative_to: Node3D) -> PackedVector3Array:
+	var faces := mesh_node.mesh.get_faces()
+	var transform_to_head := relative_to.global_transform.affine_inverse() * mesh_node.global_transform
+	for i in faces.size():
+		faces[i] = transform_to_head * faces[i]
+	return faces
+
+func vertical_hits(faces: PackedVector3Array, x: float, z: float) -> Array[float]:
+	var heights: Array[float] = []
+	for i in range(0, faces.size(), 3):
+		# Barycentric intersection of a vertical line and a triangle projected
+		# onto XZ. Double sided and robust to triangle winding.
+		var a := faces[i]
+		var b := faces[i+1]
+		var c := faces[i+2]
+		var det := (b.z-c.z)*(a.x-c.x)+(c.x-b.x)*(a.z-c.z)
+		if absf(det)<1.0e-12:
+			continue
+		var u := ((b.z-c.z)*(x-c.x)+(c.x-b.x)*(z-c.z))/det
+		var v := ((c.z-a.z)*(x-c.x)+(a.x-c.x)*(z-c.z))/det
+		if u>=-0.00001 and v>=-0.00001 and u+v<=1.00001:
+			heights.append(u*a.y+v*b.y+(1.0-u-v)*c.y)
+	return heights
+
+func test_comb_attachment(model: GaloVisual) -> void:
+	var skull := model.head.find_child("HeadMesh",true,false) as MeshInstance3D
+	var crest := model.comb.find_child("CombMesh",true,false) as MeshInstance3D
+	check(skull!=null and crest!=null and model.comb.get_parent()==model.head,"crest and skull share the head hierarchy")
+	if skull==null or crest==null:
+		return
+	var skull_faces := local_faces(skull,model.head)
+	var comb_faces := local_faces(crest,model.head)
+	var connected := true
+	var min_overlap := 1.0
+	for z in [-0.202,-0.18,-0.15,-0.12,-0.09,-0.06,-0.03,0.0,0.02]:
+		var scalp := vertical_hits(skull_faces,0.006,z)
+		var comb := vertical_hits(comb_faces,0.006,z)
+		if scalp.is_empty() or comb.size()<2:
+			connected=false
+			print("Missing attachment slice: ",z)
+			continue
+		var skull_top: float = scalp.max()
+		var bottom: float = comb.min()
+		var top: float = comb.max()
+		var overlap := skull_top-bottom
+		min_overlap = minf(min_overlap,overlap)
+		if overlap<0.008 or top<skull_top+0.006:
+			connected=false
+			print("Bad contact at ",z,": scalp=",skull_top," root=",bottom," tip=",top)
+	check(connected,"nine imported crest slices penetrate skull with no air gap (minimum "+str(snappedf(min_overlap,0.001))+" model units)")
+	var fixed := true
+	var base := model.comb.transform
+	for state in ["idle","walk","attack"]:
+		for k in range(61):
+			model.pose(state, k/60.0*(0.36 if state=="attack" else TAU))
+			fixed = fixed and model.comb.transform.is_equal_approx(base)
+	check(fixed,"crest attachment cannot separate across 183 animated poses")
+
 func _initialize() -> void:
 	call_deferred("_test")
 
@@ -15,6 +76,8 @@ func _test() -> void:
 	await process_frame
 	check(model.ribbon!=null and model.left_leg!=null and model.head!=null,"GLB articulated joints imported")
 	check(model.eyes.size()==2 and model.lids.size()==2 and model.wings.size()==2 and model.feet.size()==2 and model.toes.size()==6 and model.jaw!=null, "independent animated body and face joints")
+	test_comb_attachment(model)
+	model.pose("idle",0.0)
 	model.set_team(1)
 	var textile := model.ribbon.material_override as StandardMaterial3D
 	check(textile.albedo_texture!=null and textile.normal_enabled and textile.normal_texture!=null and textile.roughness>=0.75,"woven fabric maps and matte finish")

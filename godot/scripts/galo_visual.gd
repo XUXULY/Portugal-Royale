@@ -138,7 +138,8 @@ func pose(state: String, t: float) -> void:
 	var gaze := sin(expression_clock*1.35)*0.10
 	jaw.rotation.x = -0.40*f - 0.17*b
 	wattles.rotation = Vector3(0.11*sin(w*2.0-0.7)+0.30*f-0.12*b, 0, 0.04*sin(w))
-	comb.rotation = Vector3(0.045*sin(w*2.0-0.5)-0.07*f, 0, 0.05*sin(w))
+	# Comb root is fixed to the scalp; it follows the head, not an independent hinge.
+	comb.rotation = Vector3.ZERO
 	for i in range(2):
 		var direction := -1.0 if i==0 else 1.0
 		eyes[i].rotation = Vector3(-0.06*breath+0.10*f, gaze+direction*(0.17+0.08*f),0)
