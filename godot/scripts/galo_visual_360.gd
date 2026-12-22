@@ -95,15 +95,15 @@ func set_team(value: int) -> void:
 		return
 	var m := StandardMaterial3D.new()
 	m.albedo_color = BLUE if team == 0 else RED
-	m.roughness = 0.87
-	m.albedo_texture = preload("res://assets/fabric-weave.png")
+	m.roughness = 0.96
+	m.albedo_texture = preload("res://assets/fabric-360-weave.png")
 	m.normal_enabled = true
-	m.normal_texture = preload("res://assets/fabric-normal.png")
-	m.normal_scale = 0.85
-	m.metallic_specular = 0.19
+	m.normal_texture = preload("res://assets/fabric-360-normal.png")
+	m.normal_scale = 1.0
+	m.metallic_specular = 0.12
 	m.rim_enabled = true
-	m.rim = 0.14
-	m.rim_tint = 0.44
+	m.rim = 0.07
+	m.rim_tint = 0.35
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	m.texture_repeat = true
 	m.metallic = 0.0

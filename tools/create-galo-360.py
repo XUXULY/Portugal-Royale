@@ -45,7 +45,8 @@ irisouter=mat('Dark limbal ring','#583315',.21,.1)
 irislite=mat('Golden iris flecks','#d48b20',.23,.1)
 pupil=mat('Eye pupil','#07090a',.10,.35)
 white=mat('Eye warm ivory sclera','#f3e4c9',.23,.22)
-cloth=mat('TeamRibbon','#155bbc',.78,.0)
+cloth=mat('TeamRibbon','#155bbc',.96,.0)
+cloth.node_tree.nodes.get('Principled BSDF').inputs['Specular IOR Level'].default_value=.12
 faceglaze=mat('Porcelain orbital ridge','#0b1220',.20,.48)
 parts=[]
 def add(name,vs,fs,m,group,uv=None):
@@ -104,7 +105,7 @@ skull=ell('Organic rounded skull and cheeks','head',(0,.095,.298),(.169,.173,.15
 # separate protruding eyeballs gave the character an artificial toy look.
 # Eye axis follows the curved head, with a gentle outward glance.
 EYE_R=.081
-socket_centers={side:Vector((side*.091,.159,.334)) for side in (-1,1)}
+socket_centers={side:Vector((side*.099,.151,.334)) for side in (-1,1)}
 socket_angles={side:-side*.80 for side in (-1,1)}
 skull_skin=BVHTree.FromPolygons([v.co.copy() for v in skull.vertices],[tuple(p.vertices) for p in skull.polygons])
 def clean_closed(mesh):
@@ -176,7 +177,7 @@ clean_closed(bill)
 bill_tree=BVHTree.FromPolygons([v.co.copy() for v in bill.vertices],[tuple(p.vertices) for p in bill.polygons])
 bill_obj=bpy.data.objects.new('Temp golden bill',bill);scene.collection.objects.link(bill_obj)
 for side in (-1,1):
-    y=.254;z=.325
+    y=.275;z=.318
     co,normal,idx,d=bill_tree.ray_cast(Vector((side*.30,y,z)),Vector((-side,0,0)),.6)
     if co is None:raise RuntimeError('Nostril projection missed bill')
     normal=normal.normalized()
@@ -186,12 +187,12 @@ for side in (-1,1):
     rot=Vector((0,0,1)).rotation_difference(normal).to_matrix()
     bpy.ops.mesh.primitive_uv_sphere_add(segments=42,ring_count=26,location=co)
     cutter=bpy.context.object
-    for v in cutter.data.vertices:v.co=rot@Vector((v.co.x*.008,v.co.y*.013,v.co.z*.010))
+    for v in cutter.data.vertices:v.co=rot@Vector((v.co.x*.0066,v.co.y*.0105,v.co.z*.0085))
     bpy.context.view_layer.objects.active=bill_obj
     mod=bill_obj.modifiers.new('Nostril indentation','BOOLEAN');mod.operation='DIFFERENCE';mod.solver='EXACT';mod.object=cutter
     bpy.ops.object.modifier_apply(modifier=mod.name);bpy.data.objects.remove(cutter,do_unlink=True)
-    mid=co-normal*.007
-    hole=ell('Dark sunken nostril','head',(0,0,0),(.0068,.0108,.0048),irisouter,N=44,M=28)
+    mid=co-normal*.006
+    hole=ell('Dark sunken nostril','head',(0,0,0),(.0056,.0088,.0042),irisouter,N=44,M=28)
     for v in hole.vertices:v.co=mid+rot@v.co
     hole.update()
     # Longer teardrop wattles with rounded bottoms and narrow rooted top.
@@ -230,34 +231,42 @@ def interp_rows(ctrl,sub=6):
         for j in range(sub):
             t=j/sub;out.append(tuple(.5*(2*b[k]+(-a[k]+c[k])*t+(2*a[k]-5*b[k]+4*c[k]-d[k])*t*t+(-a[k]+3*b[k]-3*c[k]+d[k])*t*t*t) for k in range(len(b))))
     return out+[ctrl[-1]]
-start=len(parts)
-ell('Comb continuous buried root','comb',(0,.058,.418),(.089,.164,.060),red,N=88,M=60)
-# rear, second, central crown, fourth, low forward lobe. The base is
-# sculpted as a single watertight mesh rather than stacked thin discs.
-for cy,cz,rx,ry,rz,rot in [(-.103,.454,.097,.082,.083,-.35),(-.038,.508,.113,.087,.111,-.22),(.040,.542,.120,.084,.137,.03),(.120,.505,.108,.076,.111,.19),(.188,.445,.087,.062,.083,.30)]:
-    ell('Rounded crown lobe','comb',(0,cy,cz),(rx,ry,rz),red,rx=rot,N=86,M=58)
-for side in (-1,1):
-    ell('Broad lateral comb base','comb',(side*.105,.042,.492),(.075,.080,.100),red,rx=-.13,ry=side*.17,N=68,M=46)
-    ell('Low rounded lateral comb lobe','comb',(side*.139,.011,.443),(.055,.058,.068),red,rx=-.15,ry=side*.22,N=58,M=42)
-vol=[]
-for mesh,g in parts[start:]:
-    clean_closed(mesh);o=bpy.data.objects.new('Temp crown volume',mesh);scene.collection.objects.link(o);vol.append(o)
-del parts[start:]
-bpy.ops.object.select_all(action='DESELECT')
-for o in vol:o.select_set(True)
-bpy.context.view_layer.objects.active=vol[0];bpy.ops.object.join();o=bpy.context.object
-# fine surface resolution with gentle smoothing, preserving individual lobe arcs
-# visible in the original side illustration.
-o.data.remesh_voxel_size=.0021;bpy.ops.object.voxel_remesh()
-m=o.modifiers.new('Unified organic comb','SMOOTH');m.factor=.80;m.iterations=20;bpy.ops.object.modifier_apply(modifier=m.name)
-m=o.modifiers.new('Silhouette retained','DECIMATE');m.ratio=.19;bpy.ops.object.modifier_apply(modifier=m.name)
-crown=o.data;crown.name='Continuous broad five-lobe comb';crown.materials.clear();crown.materials.append(red)
-for v in crown.vertices:
-    # The front image has a broad crown, with the rooted underside kept inside the skull.
-    t=max(0.,min(1.,(v.co.z-.414)/.105));t=t*t*(3-2*t)
-    v.co.x*=1.+.12*t;v.co.z+=.035*t
-for f in crown.polygons:f.use_smooth=True
-parts.append((crown,'comb'));bpy.data.objects.remove(o,do_unlink=True)
+# Single anatomically recognisable rooster comb. Its serrated side silhouette
+# and narrow, softly rounded cross section are one continuous manifold surface.
+# No stack of spherical lobes, and absolutely no lateral bulbs.
+comb_profile=[
+    # forward axis, bottom edge, upper edge, half thickness
+    (-.145,.414,.426,.003),(-.132,.398,.479,.022),
+    (-.107,.388,.514,.041),(-.084,.385,.476,.048),
+    (-.067,.389,.535,.053),(-.044,.392,.576,.056),
+    (-.022,.395,.527,.055),(-.004,.398,.573,.056),
+    (.020,.400,.646,.054),(.039,.402,.658,.052),
+    (.058,.403,.622,.051),(.078,.403,.552,.050),
+    (.098,.404,.577,.051),(.120,.398,.608,.050),
+    (.139,.397,.577,.047),(.155,.391,.521,.047),
+    (.176,.386,.541,.045),(.191,.380,.554,.044),
+    (.209,.371,.523,.036),(.230,.363,.463,.024),
+    (.245,.368,.388,.003)
+]
+rows=interp_rows(comb_profile,8)
+vv=[];ff=[];N=72
+for y,base,top,w in rows:
+    top=max(base+.004,top);w=max(.0015,w)
+    for i in range(N):
+        a=2*pi*i/N
+        t=.5+.5*cos(a)
+        # Comb is thicker near its base, tapering to a soft fleshy ridge
+        # on each tooth. Ridge remains vertically flattened from the front.
+        x=w*sin(a)*(.92+.20*sin(pi*t)-.35*t)
+        x+=.003*sin(14*y)*sin(pi*t)
+        vv.append((x,y,base+(top-base)*t))
+for j in range(len(rows)-1):
+    for i in range(N):
+        k=j*N+i;l=j*N+(i+1)%N
+        ff.append((k,l,l+N,k+N))
+ff.extend([tuple(range(N-1,-1,-1)),tuple((len(rows)-1)*N+i for i in range(N))])
+crown=add('Sculpted continuous serrated five-point comb',vv,ff,red,'comb')
+clean_closed(crown)
 
 # Eyes sit inside a sculpted almond-shaped socket. The opening is shaded by a
 # sloping, organic eyelid: amber iris and pupil stay independently mobile.
@@ -310,10 +319,11 @@ for tag,side in [('left',-1),('right',1)]:
         for i in range(N):
             a=2*pi*i/N
             sx=.071*cos(a)
+            if side*sx<0:sx*=.77
             sz=(.044 if sin(a)>0 else .052)*sin(a)+side*.30*sx-.004
             rr=R+.0028
             inner=Vector((sx,sqrt(max(.0002,rr*rr-sx*sx-sz*sz)),sz))
-            ox=sx*1.28;oz=sz*1.32
+            ox=sx*(1.12 if side*sx<0 else 1.28);oz=sz*1.32
             world_origin=center+Rz@Vector((ox,.24,oz))
             co,n,idx,d=skull_skin.ray_cast(world_origin,Rz@Vector((0,-1,0)),.45)
             if co is None:
@@ -321,18 +331,59 @@ for tag,side in [('left',-1),('right',1)]:
             else:
                 outer=inv@(co-center)+Vector((0,.0013,0))
             v=inner.lerp(outer,t)
-            v.y+=.0035*sin(pi*t)
+            # Cover the sclera all the way around the almond opening. A
+            # straight chord through the sphere would leave white slivers
+            # showing through the edge of the eyelid.
+            sphere=(R+.0034)**2-v.x*v.x-v.z*v.z
+            if sphere>0:
+                v.y=max(v.y,sqrt(sphere))
+            v.y+=.0025*sin(pi*t)
             vv.append(tuple(v))
     for j in range(K):
         for i in range(N):
             ff.append((j*N+i,j*N+(i+1)%N,(j+1)*N+(i+1)%N,(j+1)*N+i))
     add('Continuous ceramic eye socket rim',vv,ff,faceglaze,socket)
+    # A thin stationary orbital hood wraps the upper globe. It fills the
+    # space between the sloped almond aperture and the scalp, so the
+    # shortened eyelid cannot reveal an unintended white wedge above the eye.
+    # This is separate from the moving lid, and remains masked by the brow.
+    hoodv=[];hoodf=[];HN=90;HK=25
+    r=R+.00235
+    for j in range(HK+1):
+        t=j/HK
+        for i in range(HN+1):
+            a=pi*i/HN
+            sx=.071*cos(a)
+            if side*sx<0:sx*=.77
+            sz=.044*sin(a)+side*.30*sx-.004
+            direction=Vector((sx,sz)).normalized()
+            inner_angle=math.asin(min(.999,math.hypot(sx,sz)/r))
+            theta=inner_angle+(pi*.5-inner_angle)*t
+            x,z=direction*(r*sin(theta))
+            y=r*cos(theta)
+            hoodv.append((x,y,z))
+    for j in range(HK):
+        for i in range(HN):
+            k=j*(HN+1)+i
+            hoodf.append((k,k+1,k+HN+2,k+HN+1))
+    # Trim precisely to the beak's surface, not a front-view visual guess.
+    # Areas obscured inside the bill are removed with a small clearance.
+    safe=[]
+    for v in hoodv:
+        p=center+Rz@Vector(v)
+        q,n,i,d=bill_tree.ray_cast(Vector((side*.35,p.y,p.z)),Vector((-side,0,0)),.7)
+        nearest,n,ix,dist=bill_tree.find_nearest(p)
+        safe.append((q is None or side*(p.x-q.x)>.0022) and (dist is None or dist>.0022))
+    hoodf=[f for f in hoodf if all(safe[i] for i in f)]
+    used=sorted({i for f in hoodf for i in f});index={v:i for i,v in enumerate(used)}
+    add('Upper orbital porcelain hood',[hoodv[i] for i in used],[tuple(index[i] for i in f) for f in hoodf],faceglaze,socket)
     # A thin rounded lower eyelid follows the actual sphere. It is embedded
     # in the orbital rim and covers the exposed perimeter of the sclera.
     ctl=[]
     for j in range(19):
         t=j/18;a=pi+t*pi
         x=.068*cos(a)
+        if side*x<0:x*=.77
         z=.046*sin(a)+side*.32*x-.004
         y=sqrt(max(.0006,(R+.003)**2-x*x-z*z))
         width=.0015+.0045*sin(pi*t)**.65
@@ -344,14 +395,22 @@ for tag,side in [('left',-1),('right',1)]:
     # The upper lid slopes down towards the beak, not a circular eyelid
     # floating above a wide-open eye. It is still a genuine moving joint.
     tilt=Matrix.Rotation(-side*.30,3,'Y')
-    for v in upper_lid.vertices:v.co=tilt@v.co
+    for v in upper_lid.vertices:
+        v.co=tilt@v.co
+        if side*v.co.x<-.033:
+            # Taper the nasal edge but keep it on the eye's curvature;
+            # even a fully closed eyelid cannot reach the golden bill.
+            oldx=v.co.x
+            v.co.x=side*(-.033+(side*oldx+.033)*.12)
+            scale=sqrt(max(.00001,(R+.0031)**2-v.co.x**2)/max(.00001,v.co.y**2+v.co.z**2))
+            v.co.y*=scale;v.co.z*=scale
     upper_lid.update()
     # Swept determined brow as in the illustration. Buried tips merge with
     # its orbit; front end lowered towards the beak for a confident expression.
     vv=[];ff=[];N=48;M=36
     for j in range(M+1):
         u=-1+2*j/M
-        x=side*u*.084
+        x=side*u*(.055 if u<0 else .084)
         z=.025+.029*(1-u*u)+.025*u
         shape=sin(pi*j/M)**.65
         radius=.007+.020*shape
@@ -393,9 +452,9 @@ for j in range(RM+1):
         front=max(0,sin(a))**3
         z=.099+.014*cos(a*2)+(t-.5)*(.099+.019*front)-.015*front+.004*sin(3*a+.6)
         z+=.006*sin(2*pi*t+3*a)*sin(pi*t)
-        pleat=.0031*sin(3*pi*t+2*a)+.0015*sin(7*pi*t+4*a)
-        lift=.008+pleat+.005*sin(pi*t)+.002*cos(9*a)*sin(pi*t)**2
-        rv.append(ribbon_surface(a,z,lift));ru.append((i/RN*5,t*.80))
+        pleat=.0058*sin(3.4*pi*t+2*a+.55*sin(a*3))+.0027*sin(8*pi*t+4*a)
+        lift=.012+pleat+.005*sin(pi*t)+.003*cos(9*a)*sin(pi*t)**2
+        rv.append(ribbon_surface(a,z,lift));ru.append((i/RN*3.1,t*.64))
 for j in range(RM):
     for i in range(RN):
         k=j*(RN+1)+i;rf.append((k,k+1,k+RN+2,k+RN+1))
@@ -403,7 +462,7 @@ for j in range(RM):
 outer_count=len(rv)
 for v in list(rv):
     radial=Vector((v[0],v[1]-.026,0)).normalized()
-    rv.append(tuple(Vector(v)-radial*.004))
+    rv.append(tuple(Vector(v)-radial*.0022))
 ru+=list(ru)
 rf += [tuple(outer_count+i for i in reversed(f)) for f in list(rf)]
 for j in (0,RM):
@@ -418,7 +477,7 @@ for j in (0,RM):
         radial=Vector((p.x,p.y-.026,0)).normalized()
         for m in range(n+1):
             a=2*pi*m/n
-            v=p+radial*(.0018*cos(a))+Vector((0,0,.0018*sin(a)))
+            v=p+radial*(.0014*cos(a))+Vector((0,0,.0014*sin(a)))
             vv.append(tuple(v));uv.append((k/RN*6,m/n*.22))
     for k in range(RN):
         for m in range(n):
@@ -440,7 +499,7 @@ def clothell(name,g,cen,r,twist=0):
         for i in range(N):
             k=j*(N+1)+i;ff.append((k,k+N+1,k+N+2,k+1))
     add(name,vv,ff,cloth,g,uv)
-clothell('Gathered twisted fabric knot','head',knot_pos,(.047,.036,.042),.58)
+clothell('Gathered twisted fabric knot','head',knot_pos,(.043,.029,.036),.58)
 # The ends are sheets, curved and twisted, not tubes. A two-layer mesh creates
 # visible edge thickness; a crease runs down each end.
 for side,tg in [(-1,'ribbon_left'),(1,'ribbon_right')]:
@@ -452,13 +511,13 @@ for side,tg in [(-1,'ribbon_left'),(1,'ribbon_right')]:
             cx=side*(.010+(.102 if side==1 else .097)*t-.011*t*t)
             cz=-.010-(.111 if side==1 else .124)*t-.008*sin(pi*t)
             cy=.004+.035*sin(pi*t)-.006*t+(.014*sin(t*4.7))
-            width=.003+.049*sin(pi*t)**.73
+            width=.002+.046*sin(pi*t)**.73
             for k in range(N+1):
                 u=2*k/N-1
                 w=width*u
                 # perpendicular to diagonal length, with a folded central ridge
                 px=cx+w*.74; pz=cz+side*w*.67
-                py=cy+.008*cos(u*pi*1.6+t*3.0)*sin(pi*t)+.011*u*sin(t*4.7)+(.002 if layer==0 else -.002)
+                py=cy+.014*cos(u*pi*1.6+t*3.0)*sin(pi*t)+.013*u*sin(t*4.7)+.003*sin(10*u+7*t)*sin(pi*t)+(.0011 if layer==0 else -.0011)
                 vv.append((px,py,pz));uv.append(((u+1)*.52,t*1.55))
     S=(N+1)*(M+1)
     for layer in (0,1):
@@ -544,18 +603,10 @@ def from_profile(row):
 feathers=[[from_profile(row) for row in path] for path in profile_paths]
 main_tail_meshes=[]
 for i,c in enumerate(feathers):
+    c=[(x*.58,y,z,a*.74,b) for x,y,z,a,b in c]
     main_tail_meshes.append(loft('Pointed sculpted tail feather %d'%i,'tail',[(x,y,z,a,b) for x,y,z,a,b in c],tail if i%2==0 else black,N=82,sub=19))
-# Flared layered side sickles. In profile they hide under the five long
-# central feathers; from front they give the sides of the fan visible in the
-# turnaround. A narrow central spine is retained in the rear view.
-for side in (-1,1):
-    for i,coords in enumerate([
-     [(362,476,.030,.037,.040),(310,418,.100,.067,.066),(265,330,.18,.067,.074),(259,240,.205,.064,.069),(267,165,.191,.043,.045),(298,105,.16,.012,.016),(317,87,.144,.002,.003)],
-     [(339,480,.026,.032,.038),(264,439,.110,.066,.055),(200,368,.226,.069,.061),(166,284,.266,.050,.052),(165,216,.25,.024,.027),(175,183,.229,.002,.003)],
-     [(326,486,.026,.031,.035),(235,458,.125,.066,.056),(171,417,.251,.063,.055),(121,364,.265,.032,.039),(107,329,.229,.002,.003)]
-    ]):
-        c=[from_profile((px,py,side*x,rx,rz)) for px,py,x,rx,rz in coords]
-        main_tail_meshes.append(loft('Flared side sickle %s %d'%(side,i),'tail',c,tail,N=54,sub=12))
+# Exactly five overlapping sickle feathers, in a compact near-planar fan
+# matching the narrow rear view of the turnaround, not eleven radial plumes.
 # 4K unlit enamel artwork follows actual UV coordinates of the feather
 # surfaces. Unlike projected 3D decals, no motifs bridge separate feathers.
 painted_tail=mat('Porcelain painted tail artwork','#ffffff',.19,.55)
@@ -740,7 +791,7 @@ def load_tex(name,noncolor=False):
     if noncolor:i.colorspace_settings.name='Non-Color'
     return i
 por_rough=load_tex('porcelain-roughness.png',True);por_normal=load_tex('porcelain-normal.png',True)
-weave=load_tex('fabric-weave.png');fabric_normal=load_tex('fabric-normal.png',True)
+weave=load_tex('fabric-360-weave.png');fabric_normal=load_tex('fabric-360-normal.png',True)
 # High-fidelity 4K wing painting generated separately from the eight views.
 wing_tex=bpy.data.images.load(str(OUT/'wing-artwork-360.png'));tail_tex=bpy.data.images.load(str(OUT/'tail-artwork-360.png'));wing_rough=por_rough
 por_albedo=load_tex('porcelain-albedo.png')
@@ -760,7 +811,7 @@ for m in list(bpy.data.materials):
         # runtime can tint the blue/red scarf without changing porcelain.
         tex=nodes.new('ShaderNodeTexImage');tex.image=weave
         mix=nodes.new('ShaderNodeMixRGB');mix.blend_type='MULTIPLY';mix.inputs[0].default_value=1;mix.inputs[1].default_value=(*rgb('#155bbc'),1);links.new(tex.outputs['Color'],mix.inputs[2]);links.new(mix.outputs[0],bs.inputs['Base Color'])
-        normal=nodes.new('ShaderNodeTexImage');normal.image=fabric_normal;nm=nodes.new('ShaderNodeNormalMap');nm.inputs['Strength'].default_value=.75;links.new(normal.outputs['Color'],nm.inputs['Color']);links.new(nm.outputs['Normal'],bs.inputs['Normal'])
+        normal=nodes.new('ShaderNodeTexImage');normal.image=fabric_normal;nm=nodes.new('ShaderNodeNormalMap');nm.inputs['Strength'].default_value=1.0;links.new(normal.outputs['Color'],nm.inputs['Color']);links.new(nm.outputs['Normal'],bs.inputs['Normal'])
 # Store the isolated editable Blender source, with original textures packed.
 for i in bpy.data.images:
     if i.source=='FILE':i.pack()
