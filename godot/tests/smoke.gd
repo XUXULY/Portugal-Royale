@@ -14,8 +14,11 @@ func _test() -> void:
 	root.add_child(model)
 	await process_frame
 	check(model.ribbon!=null and model.left_leg!=null and model.head!=null,"GLB articulated joints imported")
-	check(model.eyes.size()==2 and model.lids.size()==2 and model.wings.size()==2 and model.feet.size()==2 and model.jaw!=null, "independent animated body and face joints")
+	check(model.eyes.size()==2 and model.lids.size()==2 and model.wings.size()==2 and model.feet.size()==2 and model.toes.size()==6 and model.jaw!=null, "independent animated body and face joints")
 	model.set_team(1)
+	var textile := model.ribbon.material_override as StandardMaterial3D
+	check(textile.albedo_texture!=null and textile.normal_enabled and textile.normal_texture!=null and textile.roughness>=0.75,"woven fabric maps and matte finish")
+	check(model.ribbon.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV].size()>0,"real UV mapped cloth")
 	check(model.ribbon.material_override.albedo_color.is_equal_approx(GaloVisual.RED),"red team material applied only to ribbon")
 	check(model.ribbon_meshes.size()==3 and model.ribbon_meshes[1].material_override.albedo_color.is_equal_approx(GaloVisual.RED), "both ends of cloth follow team ribbon")
 	model.expression_clock=0.0
@@ -29,6 +32,8 @@ func _test() -> void:
 	var prev:=model.left_leg.rotation.x
 	model.pose("walk",PI/2)
 	check(model.left_leg.rotation.x<prev and model.right_leg.rotation.x>0,"alternating walk")
+	model.pose("walk",PI)
+	check(absf(model.toes[0].rotation.x)>0.20,"toe flex during walking")
 	model.pose("attack",0.22)
 	check(model.head.rotation.x < -0.5,"peck head animation")
 	check(model.jaw.rotation.x < -0.2 and absf(model.wings[0].rotation.z)>0.08,"beak and wing movements during attack")

@@ -6,7 +6,7 @@ Direção visual proposta: personagens 3D cartoon estilizados, com volumes expre
 
 | Unidade | ID | Estado |
 |---|---|---|
-| Galo de Barcelos | galo | Revisão 5 Godot (3D articulado e carta); a aguardar aprovação visual |
+| Galo de Barcelos | galo | Revisão 6 Godot (anatomia de ave, textura do lenço e rig); a aguardar aprovação visual no motor |
 | Caretos | careto | Por recriar |
 | Besteiros | besteiro | Por recriar |
 | Andorinhas | andorinha | Por recriar |
@@ -66,7 +66,7 @@ O projeto nativo está em [godot/](../godot/). O Galo é importado como GLB, com
 A primeira etapa contém uma arena 3D de testes, combate de Galos, torres, energia e adversário local, além do laboratório do personagem. A campanha, cartas restantes, progressão e multijogador ainda pertencem à versão web e serão migrados em etapas.
 
 
-### Revisão 5 — Galo vivo, Godot 4.8
+### Revisão 5 — estudo anterior (Blender, não capturas de Godot)
 
 A ilustração da carta define a identidade visual: crista volumosa, olhar decidido, bico e patas dourados, coração e flores, brilho de porcelana no corpo, fita de tecido. O brilho é apenas um acabamento de superfície. A pose é tridimensional e contínua: olhos/pupilas, pálpebras (piscar), sobrancelhas, bico inferior, barbela, crista, asas, pescoço/cabeça, cauda, patas, tornozelos e pontas da fita são animados separadamente. Há também respiração e movimento secundário no corpo. As regras e valores de combate mantêm-se.
 
@@ -74,4 +74,11 @@ A ilustração da carta define a identidade visual: crista volumosa, olhar decid
 |---|---|
 | ![Arte da carta](../godot/assets/galo-card.png) | ![Vista renderizada do modelo](previews/galo-portrait.jpg) |
 
-Outras vistas renderizadas do mesmo modelo: [frente](previews/galo-front.jpg), [costas](previews/galo-back.jpg), [piscar](previews/galo-blink.jpg) e [bicada](previews/galo-peck.jpg). Estas são renderizações de Blender; não são capturas da arena em Godot. Ver também `godot/README.md` para testes e regeneração. A versão Web anterior mantém as folhas de sprites da revisão 4.
+Vistas históricas offline da revisão 5: [frente](previews/galo-front.jpg), [costas](previews/galo-back.jpg), [piscar](previews/galo-blink.jpg) e [bicada](previews/galo-peck.jpg). Estas são renderizações de Blender; não são capturas da arena em Godot. Ver também `godot/README.md` para testes e regeneração. A versão Web anterior mantém as folhas de sprites da revisão 4.
+
+
+### Revisão 6 — anatomia natural e acabamento de porcelana
+
+A captura fornecida pelo utilizador do laboratório mostrou diferenças de iluminação, textura e anatomia relativamente aos estudos offline da revisão 5. A nova escultura move-se como uma ave em vez de um boneco: silhueta alongada, crista contínua, penas curvas, asas com penas em relevo, tarsos, pés, dedos com flexão e garras. O tratamento de porcelana é o brilho no material preto. Os olhos têm cavidade e abertura mais amendoada, íris âmbar, pupila e pálpebras móveis. O pano tem geometria de superfície dobrada, trama, nó e pontas, não uma correia rígida; a seleção de equipa usa as mesmas texturas e UVs. Redução da intensidade das fontes de luz e do ambiente para evitar realces estourados.
+
+Importação e testes de comportamento em Godot 4.8 passaram, incluindo a presença dos mapas de textura do lenço e dos novos dedos articulados. A aparência no GPU tem de ser validada **dentro do Godot**. O laboratório guarda uma captura real com um botão, e o teste de captura e workflow geram PNGs do viewport quando executados com uma janela gráfica. Os PNGs antigos da revisão 5 não são usados como validação visual da revisão 6.

@@ -2,8 +2,8 @@ class_name GaloVisual
 extends Node3D
 ## Runtime rig: every pose is evaluated continuously, no sprites or angular steps.
 const MODEL = preload("res://assets/galo.glb")
-const BLUE = Color("#176bdf")
-const RED = Color("#ef3648")
+const BLUE = Color("#205ab3")
+const RED = Color("#c43b3a")
 var team: int = 0
 var model: Node3D
 var rig: Node3D
@@ -17,6 +17,7 @@ var ribbon_ends: Array[Node3D] = []
 var ribbon_meshes: Array[MeshInstance3D] = []
 var wings: Array[Node3D] = []
 var feet: Array[Node3D] = []
+var toes: Array[Node3D] = []
 var eyes: Array[Node3D] = []
 var lids: Array[Node3D] = []
 var brows: Array[Node3D] = []
@@ -45,6 +46,8 @@ func _ready() -> void:
 	for side in ["Left", "Right"]:
 		wings.append(model.find_child(side+"Wing", true, false) as Node3D)
 		feet.append(model.find_child(side+"Foot", true, false) as Node3D)
+		for k in range(3):
+			toes.append(model.find_child(side+"Toe"+str(k), true, false) as Node3D)
 		eyes.append(model.find_child(side+"Eye", true, false) as Node3D)
 		lids.append(model.find_child(side+"Lid", true, false) as Node3D)
 		brows.append(model.find_child(side+"Brow", true, false) as Node3D)
@@ -53,7 +56,7 @@ func _ready() -> void:
 		ribbon_meshes.append(ribbon_end.find_child("Ribbon"+side+"Cloth", true, false) as MeshInstance3D)
 	ribbon_meshes.append(ribbon)
 	assert(rig and body and head and tail and left_leg and right_leg and ribbon and jaw and wattles and comb, "Galo: missing rig joint")
-	for joint in wings+feet+eyes+lids+brows+ribbon_ends:
+	for joint in wings+feet+toes+eyes+lids+brows+ribbon_ends:
 		assert(joint != null, "Galo: missing facial/body articulation")
 	set_team(team)
 	pose("idle", 0.0)
@@ -64,7 +67,14 @@ func set_team(value: int) -> void:
 		return
 	var m := StandardMaterial3D.new()
 	m.albedo_color = BLUE if team == 0 else RED
-	m.roughness = 0.53
+	m.roughness = 0.80
+	m.albedo_texture = preload("res://assets/fabric-weave.png")
+	m.normal_enabled = true
+	m.normal_texture = preload("res://assets/fabric-normal.png")
+	m.normal_scale = 0.65
+	m.metallic_specular = 0.22
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	m.texture_repeat = true
 	m.metallic = 0.0
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	for cloth_mesh in ribbon_meshes:
@@ -116,7 +126,7 @@ func pose(state: String, t: float) -> void:
 	var breath := sin(expression_clock*2.7)
 	body.rotation = Vector3(0.3 * b - 0.55 * f, 0, stride * 0.045)
 	body.scale = Vector3(1.0+0.009*breath,1.0+0.014*breath,1.0+0.008*breath)
-	head.position = Vector3(0, 0.195+0.006*breath, -0.15 - (sin(w * 2.0) * 0.025 if walk else 0.0))
+	head.position = Vector3(0, 0.15+0.006*breath, -0.19 - (sin(w * 2.0) * 0.025 if walk else 0.0))
 	head.rotation = Vector3(0.3 * b - 0.75 * f + (0.035*sin(w*2.0) if walk else 0.025*breath), -sin(w) * 0.22 if idle else 0.0, -0.026*sin(w))
 	tail.rotation = Vector3(-0.09*b+0.16*f+0.025*sin(w*2.0+0.4), 0.04*sin(w), sin(w) * 0.09)
 	# Live facial animation, breathing and secondary motion. Eye rotation is
@@ -131,8 +141,8 @@ func pose(state: String, t: float) -> void:
 	comb.rotation = Vector3(0.045*sin(w*2.0-0.5)-0.07*f, 0, 0.05*sin(w))
 	for i in range(2):
 		var direction := -1.0 if i==0 else 1.0
-		eyes[i].rotation = Vector3(-0.06*breath+0.10*f, gaze+direction*(0.30+0.10*f),0)
-		lids[i].rotation.x = -0.19 - 1.25*blink - 0.15*f
+		eyes[i].rotation = Vector3(-0.06*breath+0.10*f, gaze+direction*(0.17+0.08*f),0)
+		lids[i].rotation.x = -0.06 - 1.44*blink - 0.10*f
 		brows[i].rotation.z = direction*(0.075*b+0.09*f-0.03*breath)
 		wings[i].rotation = Vector3(0.03*sin(w+direction*0.5), 0.02*stride*direction, direction*(0.017*breath+0.055*absf(stride)+0.12*f))
 		ribbon_ends[i].rotation = Vector3(0.13*sin(w*2.0+direction*0.7)+0.24*f,0.06*sin(w),direction*(0.06*sin(w+0.2)+0.06*f))
@@ -140,11 +150,15 @@ func pose(state: String, t: float) -> void:
 		var leg: Node3D = left_leg if i == 0 else right_leg
 		var signum := 1.0 if i == 0 else -1.0
 		var a := stride * signum * 0.64
-		var y := 0.305
+		var y := 0.384
 		if walk:
-			var sole := -0.303 * cos(a) - 0.082 * sin(a)
+			var sole := -0.384 * cos(a) - 0.072 * sin(a)
 			y = -sole - bounce / 1.62 + 0.092 * maxf(0.0, -cos(w) * signum)
-		leg.position = Vector3(-0.117 if i == 0 else 0.117, y, -0.015)
+		leg.position = Vector3(-0.126 if i == 0 else 0.126, y, -0.006)
 		leg.rotation = Vector3(-a, 0, 0)
 		# Ankle counter-rotation keeps the planted sole near the ground.
 		feet[i].rotation.x = a*0.78 if walk else 0.0
+		# Toes flex during the swing and straighten when the foot contacts ground.
+		var curl := 0.30 * maxf(0.0,-cos(w)*signum) if walk else 0.0
+		for k in range(3):
+			toes[i*3+k].rotation.x = -curl*(1.0-0.09*abs(k-1))

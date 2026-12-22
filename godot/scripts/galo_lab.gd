@@ -1,10 +1,10 @@
 extends Node3D
 var galo: GaloVisual
 var camera: Camera3D
-var animation: String = "walk"
+var animation: String = "idle"
 var team: int = 0
 var elapsed: float = 0.0
-var rotating := true
+var rotating := false
 var paused := false
 var speed := 1.0
 var angle: Slider
@@ -12,17 +12,17 @@ var status: Label
 
 func _ready() -> void:
 	RoyalStyle.environment(self,Color("#304c5d"))
-	RoyalStyle.cylinder(self,2.1,2.45,0.22,Vector3(0,-0.13,0),Color("#71878d"))
-	RoyalStyle.cylinder(self,2.2,2.2,0.06,Vector3(0,-0.025,0),Color("#a3a99d"))
+	RoyalStyle.cylinder(self,2.1,2.45,0.22,Vector3(0,-0.13,0),Color("#303f49"))
+	RoyalStyle.cylinder(self,2.2,2.2,0.06,Vector3(0,-0.025,0),Color("#485860"))
 	galo = GaloVisual.new()
 	add_child(galo)
-	galo.rotation.y = -0.95
+	galo.rotation.y = -1.85
 	camera = Camera3D.new()
 	add_child(camera)
-	camera.position = Vector3(4.0,3.0,6.2)
-	camera.look_at(Vector3(0,1.0,0))
+	camera.position = Vector3(4.0,2.4,6.2)
+	camera.look_at(Vector3(0,1.1,0))
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = 3.9
+	camera.size = 3.35
 	camera.current = true
 	_build_ui()
 
@@ -60,6 +60,7 @@ func _build_ui() -> void:
 	col.add_child(RoyalStyle.button("Pausar / retomar",func():paused=not paused))
 	status=RoyalStyle.label("Ângulo: 0°",16,RoyalStyle.SUBTLE)
 	col.add_child(status)
+	col.add_child(RoyalStyle.button("Guardar captura do Godot",_save_capture))
 	col.add_child(RoyalStyle.button("Voltar à arena",func():get_tree().change_scene_to_file("res://scenes/arena.tscn"),true))
 
 func _process(delta: float) -> void:
@@ -83,3 +84,15 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		rotating=false
 		galo.rotation.y-=event.relative.x*0.012
+
+func _save_capture() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	await RenderingServer.frame_post_draw
+	var image := get_viewport().get_texture().get_image()
+	var filename := "user://galo-captura.png"
+	if image.save_png(filename) == OK:
+		status.text = "Captura guardada"
+		OS.shell_show_in_file_manager(ProjectSettings.globalize_path(filename))
+	else:
+		status.text = "Não foi possível guardar"

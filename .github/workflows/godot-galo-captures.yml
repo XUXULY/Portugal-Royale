@@ -1,0 +1,38 @@
+name: Capturas reais do Galo (Godot 4.8)
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'godot/**'
+      - '.github/workflows/godot-galo-captures.yml'
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install virtual display and Godot 4.8
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb xauth libgl1-mesa-dri
+          curl -L --fail --retry 2 -o "$RUNNER_TEMP/godot.zip" "https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          chmod +x "$RUNNER_TEMP/godot/Godot_v4.8-stable_linux.x86_64"
+          echo "GODOT=$RUNNER_TEMP/godot/Godot_v4.8-stable_linux.x86_64" >> "$GITHUB_ENV"
+      - name: Import and run functional checks
+        run: |
+          "$GODOT" --headless --path godot --editor --import --quit
+          "$GODOT" --headless --path godot --script res://tests/smoke.gd
+      - name: Capture actual game viewport (Compatibility)
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: |
+          mkdir -p "$RUNNER_TEMP/galo-captures"
+          xvfb-run -a -s '-screen 0 1280x800x24' "$GODOT" --path godot --rendering-method gl_compatibility --audio-driver Dummy --script res://tests/capture_galo.gd -- "$RUNNER_TEMP/galo-captures"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Capturas-Godot-4.8
+          path: ${{ runner.temp }}/galo-captures/*.png
+          if-no-files-found: error

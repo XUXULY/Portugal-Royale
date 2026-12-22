@@ -67,22 +67,22 @@ static func environment(parent: Node3D, color: Color = Color("#5b8192")) -> void
 	# reflections. Directional lighting supplies warm and cool highlights.
 	var reflected_sky := Sky.new()
 	var sky_material := ProceduralSkyMaterial.new()
-	sky_material.sky_top_color=Color("#6687a6")
-	sky_material.sky_horizon_color=Color("#cfdae1")
+	sky_material.sky_top_color=Color("#33495b")
+	sky_material.sky_horizon_color=Color("#90999f")
 	sky_material.ground_bottom_color=Color("#263440")
-	sky_material.ground_horizon_color=Color("#98a5af")
+	sky_material.ground_horizon_color=Color("#737e86")
 	reflected_sky.sky_material=sky_material
 	env.sky=reflected_sky
 	env.reflected_light_source=Environment.REFLECTION_SOURCE_SKY
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("#cfdef5")
-	env.ambient_light_energy = 0.72
+	env.ambient_light_energy = 0.42
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	world.environment = env
 	parent.add_child(world)
-	light(parent, Vector3(-58, -35, 0), 1.35, Color("#ffe4c5"), true)
-	light(parent, Vector3(-25, 115, 0), 0.55, Color("#bad9ff"))
-	light(parent, Vector3(-40, 175, 0), 0.8, Color("#ffffff"))
+	light(parent, Vector3(-58, -35, 0), 0.83, Color("#fff1db"), true)
+	light(parent, Vector3(-25, 115, 0), 0.34, Color("#d0e3ff"))
+	light(parent, Vector3(-40, 175, 0), 0.42, Color("#ffffff"))
 
 static func panel(color: Color = NAVY, radius: int = 16) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
