@@ -1,0 +1,60 @@
+name: Capturas TripoSR HD corrigido
+on:
+  push:
+    branches: [experiment/triposr-hd]
+    paths:
+      - '.github/workflows/triposr-hd-capture.yml'
+      - 'tools/repair-triposr-hd.py'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      LIBGL_ALWAYS_SOFTWARE: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: TripoSR-HD-models
+          run-id: 51163894681
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/triposr-hd
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Repair normals without regenerating the original model and textures
+        run: |
+          python -m pip install numpy==1.26.4
+          python tools/repair-triposr-hd.py "$RUNNER_TEMP/triposr-hd/galo-hd-neural.glb" "$RUNNER_TEMP/triposr-hd/galo-hd-projetado.glb"
+          sha256sum "$RUNNER_TEMP/triposr-hd/"*.glb
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TripoSR-HD-models-repaired
+          path: ${{ runner.temp }}/triposr-hd/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Godot 4.8 and graphical display
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb xauth libgl1-mesa-dri
+          curl -L --fail --retry 2 -o "$RUNNER_TEMP/godot.zip" "https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          chmod +x "$RUNNER_TEMP/godot/Godot_v4.8-stable_linux.x86_64"
+          echo "GODOT=$RUNNER_TEMP/godot/Godot_v4.8-stable_linux.x86_64" >> "$GITHUB_ENV"
+      - name: Real Godot 4.8 viewport captures
+        run: |
+          "$GODOT" --headless --path godot --editor --import --quit
+          mkdir -p "$RUNNER_TEMP/triposr-captures/neural" "$RUNNER_TEMP/triposr-captures/projetado"
+          xvfb-run -a -s '-screen 0 1280x800x24' "$GODOT" --path godot --rendering-method gl_compatibility --audio-driver Dummy --script res://tests/capture_triposr_hd.gd -- "$RUNNER_TEMP/triposr-hd/galo-hd-neural.glb" "$RUNNER_TEMP/triposr-captures/neural"
+          xvfb-run -a -s '-screen 0 1280x800x24' "$GODOT" --path godot --rendering-method gl_compatibility --audio-driver Dummy --script res://tests/capture_triposr_hd.gd -- "$RUNNER_TEMP/triposr-hd/galo-hd-projetado.glb" "$RUNNER_TEMP/triposr-captures/projetado" --projected
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TripoSR-HD-Godot-captures
+          path: ${{ runner.temp }}/triposr-captures/
+          if-no-files-found: error
+          retention-days: 7
