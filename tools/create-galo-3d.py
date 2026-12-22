@@ -143,11 +143,11 @@ def sculpt_bill(name,group,ctrl,material,origin=(0,0,0),lower=False):
         for k in range(N):
             a=2*pi*k/N;c=cos(a)
             x=width*sin(a)
-            # Upper half's lower edge is almost flat; the curved top has a
-            # fine longitudinal keel. The lower half is smooth and compact.
-            z=(top+bottom)/2+(top-bottom)/2*c
-            if not lower and c>0:
-                z=(top+bottom)/2+(top-bottom)/2*c**.82
+            # Both rounded cross-sections share a common mouth edge at
+            # their broadest point. A small buried overlap keeps the mouth
+            # closed; the lower half never hangs down like a separate lip.
+            edge=top-.004 if lower else bottom+.004
+            z=edge+(top-edge)*c**.82 if c>=0 else edge-(edge-bottom)*(-c)**.85
             vv.append((x-origin[0],y-origin[1],z-origin[2]))
     for j in range(len(rows)-1):
         for k in range(N):
@@ -171,8 +171,8 @@ bill= sculpt_bill('Tapered card upper bill','head',[
 # A separate lower jaw pivots during the bicada. In repose it stays flush
 # beneath the upper bill; its forward edge never looks like a second beak.
 sculpt_bill('Flush articulating lower bill','jaw',[
-    (.207,.060,.281,.244),(.230,.070,.280,.241),(.261,.065,.276,.239),
-    (.291,.049,.272,.239),(.323,.029,.264,.242),(.345,.010,.254,.245),
+    (.207,.061,.282,.247),(.230,.072,.281,.244),(.261,.067,.277,.243),
+    (.291,.051,.273,.242),(.323,.031,.265,.244),(.345,.012,.255,.246),
     (.353,.0015,.250,.247)],ochre,origin=(0,.212,.253),lower=True)
 clean_closed(bill)
 bill_tree=BVHTree.FromPolygons([v.co.copy() for v in bill.vertices],[tuple(p.vertices) for p in bill.polygons])
@@ -323,6 +323,18 @@ for tag,side in [('left',-1),('right',1)]:
         for i in range(N):
             ff.append((j*N+i,j*N+(i+1)%N,(j+1)*N+(i+1)%N,(j+1)*N+i))
     add('Continuous ceramic eye socket rim',vv,ff,faceglaze,socket)
+    # A thin rounded lower eyelid follows the actual sphere. It is embedded
+    # in the orbital rim and covers the exposed perimeter of the sclera.
+    ctl=[]
+    for j in range(19):
+        t=j/18;a=pi+t*pi
+        x=.062*cos(a)
+        z=.040*sin(a)+side*.39*x-.006
+        y=sqrt(max(.0006,(R+.003)**2-x*x-z*z))
+        width=.0015+.0045*sin(pi*t)**.65
+        ctl.append((x,y+.0004,z,width,width*.92))
+    loft('Smooth lower socket eyelid fold',socket,ctl,faceglaze,N=42,sub=6)
+
     # Thin eyelid follows the optical sphere, not an external bulb.
     upper_lid=cap('Sloping close-fitting upper eyelid',lid,R+.0031,1.34,faceglaze,'z',N=88,M=34)
     # The upper lid slopes down towards the beak, not a circular eyelid
@@ -515,10 +527,10 @@ for side,tag in [(-1,'left_wing'),(1,'right_wing')]:
 # Main tail feathers still keep the famous Barcelos silhouette.
 feathers=[
  [(0,.010,-.006,.035,.035),(0,-.15,.12,.064,.092),(0,-.29,.29,.070,.109),(0,-.40,.48,.068,.116),(0,-.40,.66,.054,.100),(0,-.33,.81,.031,.067),(0,-.23,.90,.010,.025),(0,-.16,.94,.0018,.003)],
- [(0,-.022,.012,.032,.036),(.012,-.19,.12,.060,.091),(.022,-.36,.27,.065,.107),(.025,-.53,.43,.060,.109),(.019,-.58,.59,.049,.094),(.010,-.53,.73,.027,.059),(.004,-.43,.83,.009,.023),(0,-.35,.88,.0018,.003)],
- [(0,-.030,.008,.031,.040),(-.012,-.24,.10,.060,.087),(-.02,-.44,.22,.065,.104),(-.022,-.63,.32,.060,.102),(-.018,-.70,.47,.045,.086),(-.010,-.68,.61,.025,.054),(-.004,-.61,.71,.008,.022),(0,-.55,.76,.0018,.003)],
- [(0,-.037,-.004,.032,.040),(.012,-.27,.07,.063,.082),(.02,-.50,.17,.065,.097),(.019,-.72,.25,.060,.100),(.016,-.81,.37,.043,.081),(.010,-.83,.47,.024,.050),(.004,-.79,.55,.008,.019),(0,-.74,.61,.0018,.003)],
- [(0,-.042,-.010,.033,.040),(-.012,-.29,.035,.063,.078),(-.020,-.53,.095,.065,.092),(-.021,-.76,.17,.057,.091),(-.017,-.90,.26,.040,.072),(-.010,-.94,.34,.023,.043),(-.004,-.93,.40,.008,.017),(0,-.90,.46,.0018,.003)],
+ [(0,-.022,.012,.032,.036),(.012,-.19,.12,.060,.091),(.022,-.36,.27,.065,.103),(.025,-.53,.44,.060,.104),(.019,-.60,.62,.045,.086),(.010,-.57,.79,.023,.049),(.004,-.49,.90,.007,.018),(0,-.42,.965,.0018,.003)],
+ [(0,-.030,.008,.031,.040),(-.012,-.24,.10,.060,.087),(-.02,-.44,.22,.065,.100),(-.022,-.65,.35,.055,.095),(-.018,-.74,.51,.041,.075),(-.010,-.73,.65,.021,.047),(-.004,-.69,.75,.007,.018),(0,-.65,.83,.0018,.003)],
+ [(0,-.037,-.004,.032,.040),(.012,-.27,.07,.063,.082),(.02,-.50,.17,.065,.094),(.019,-.75,.28,.055,.092),(.016,-.86,.42,.040,.072),(.010,-.87,.53,.020,.044),(.004,-.85,.61,.006,.016),(0,-.82,.68,.0018,.003)],
+ [(0,-.042,-.010,.033,.040),(-.012,-.29,.035,.063,.078),(-.020,-.53,.095,.065,.089),(-.021,-.78,.17,.053,.085),(-.017,-.94,.27,.037,.064),(-.010,-.99,.37,.019,.036),(-.004,-.99,.445,.006,.015),(0,-.98,.51,.0018,.003)],
 ]
 main_tail_meshes=[]
 for i,c in enumerate(feathers):
@@ -567,23 +579,21 @@ for mesh,g in parts:
 for tag in ('left','right'):
     loft('Rounded feathered thigh',tag,[(0,.012,.042,.101,.117),(0,.018,-.044,.096,.096),
      (0,-.018,-.106,.076,.077),(0,-.033,-.157,.054,.051)],black,N=58,sub=11)
-    shank=loft('Smooth stout golden ceramic shank',tag,[(0,-.033,-.144,.051,.047),
+    shank=loft('Smooth stout golden ceramic shank',tag,[(0,-.033,-.132,.051,.047),
        (0,-.047,-.176,.059,.052),(0,-.038,-.224,.052,.045),
        (0,-.018,-.282,.044,.040),(0,-.008,-.323,.052,.043),
        (0,-.008,-.339,.056,.046)],gold,N=92,sub=23)
     ft=tag+'_foot'
-    ell('Rounded broad connected foot joint',ft,(0,.022,-.010),(.082,.069,.037),gold,N=76,M=46)
+    ell('Rounded broad connected foot joint',ft,(0,.022,-.005),(.079,.063,.042),gold,N=76,M=46)
     for k,(x,y) in enumerate([(-.083,.112),(0,.137),(.083,.112)]):
         tg=tag+'_toe_'+str(k)
         loft('Plump rounded cartoon ceramic toe',tg,[(x*.16,.014,-.012,.037,.030),
           (x*.40,.048,-.015,.040,.035),(x*.70,y-.038,-.020,.039,.034),
           (x*.91,y-.016,-.021,.031,.029),(x,y,-.023,.018,.021),
-          (x,y+.009,-.027,.007,.010)],gold,N=94,sub=22)
+          (x,y+.009,-.027,.007,.010)],gold,N=88,sub=18)
         # Nail is rounded and seated inside the toe tip (no sharp talon).
         # The same amber porcelain with a gently raised rounded enamel edge.
-        loft('Short inset rounded golden nail',tg,[(x*.97,y-.022,-.009,.020,.013),
-             (x,y-.006,-.013,.018,.014),(x,y+.010,-.022,.010,.011),
-             (x,y+.015,-.029,.003,.004)],nail,N=68,sub=16)
+        ell('Rounded integrated nail accent',tg,(x,y-.003,-.012),(.0178,.0135,.015),nail,rx=-.26,N=64,M=40)
     loft('Small rounded rear toe',ft,[(0,.006,-.013,.028,.025),
          (-.010,-.038,-.023,.023,.021),(-.016,-.069,-.029,.013,.013),
          (-.017,-.078,-.031,.003,.005)],gold,N=52,sub=12)
