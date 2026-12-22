@@ -1,0 +1,25 @@
+{
+  "method": "TripoSR official pretrained model, single-image CPU inference",
+  "input_sha256": "1f740c0c6563d0fe2f32dc8a6f678d27bdce55ca81398841e541e8e38abfada3",
+  "model": "stabilityai/TripoSR",
+  "runtime": "2.6.0+cpu",
+  "grid_resolution": 192,
+  "vertices": 33941,
+  "triangles": 67858,
+  "watertight": true,
+  "bounds": [
+    [
+      -0.3569338321685791,
+      -0.5136556625366211,
+      -0.31494665145874023
+    ],
+    [
+      0.43210873007774353,
+      0.514453649520874,
+      0.2758912444114685
+    ]
+  ],
+  "elapsed_seconds": 25.89,
+  "rigged": false,
+  "material": "vertex colors inferred from the illustration; no separate team ribbon yet"
+}
