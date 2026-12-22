@@ -767,6 +767,8 @@ for i in bpy.data.images:
 bpy.ops.wm.save_as_mainfile(filepath=str(OUT/'galo-360.blend'))
 if '--preview-only' not in sys.argv:
     bpy.ops.export_scene.gltf(filepath=str(destination),export_format='GLB',export_animations=False,export_materials='EXPORT',export_yup=True)
+    import runpy
+    runpy.run_path(str(ROOT/'tools/fix-galo-360-colors.py'))['fix'](destination)
     print('GODOT GLB',destination,destination.stat().st_size,flush=True)
 if '--preview' in sys.argv or '--preview-only' in sys.argv:
     scene.render.engine='CYCLES';scene.cycles.samples=20;scene.cycles.use_denoising=False

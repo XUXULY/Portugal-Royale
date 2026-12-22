@@ -26,6 +26,15 @@ func _capture() -> void:
 	var triangles := 0
 	for m in galo.model.find_children("*","MeshInstance3D",true,false):
 		for surface in m.mesh.get_surface_count():
+			var material := m.mesh.surface_get_material(surface) as StandardMaterial3D
+			if material != null:
+				var col := material.albedo_color
+				if material.resource_name == "Porcelain midnight black" or material.resource_name == "Porcelain orbital ridge":
+					assert(col.r < 0.20 and col.g < 0.25 and col.b < 0.30, "Black ceramic became white")
+				elif material.resource_name == "Porcelain vermilion red" or material.resource_name == "Porcelain deep red wattles":
+					assert(col.r > col.g * 2.0 and col.r > col.b * 2.0, "Red ceramic lost its color")
+				elif material.resource_name == "Porcelain ochre gold":
+					assert(col.r > col.g and col.g > col.b * 2.0, "Gold ceramic lost its color")
 			var array: Array = m.mesh.surface_get_arrays(surface)
 			triangles += array[Mesh.ARRAY_INDEX].size()/3 if array[Mesh.ARRAY_INDEX] != null else array[Mesh.ARRAY_VERTEX].size()/3
 	for leg in galo.leg_sculpts:
