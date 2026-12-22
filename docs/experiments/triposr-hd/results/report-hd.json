@@ -1,0 +1,36 @@
+{
+  "model": "stabilityai/TripoSR",
+  "input_sha256": "1f740c0c6563d0fe2f32dc8a6f678d27bdce55ca81398841e541e8e38abfada3",
+  "conditioning_image_size": 512,
+  "source_image_size": [
+    1086,
+    1448
+  ],
+  "padded_original_size": [
+    1475,
+    1475
+  ],
+  "coarse_grid": 192,
+  "surface_grid": 512,
+  "fine_neural_samples": 2478053,
+  "dense_triangles": 491406,
+  "textured_triangles": 160000,
+  "uv_texture_size": [
+    4096,
+    4096
+  ],
+  "uv_surface_texels": 8450531,
+  "direct_source_projection_texels": 2418035,
+  "projection_silhouette_iou": 0.9723030607124937,
+  "projection_params": [
+    0.025025381614743752,
+    -0.004540169037015902,
+    0.7683923811316224,
+    0.5340857490709172,
+    0.0003085013237435699,
+    0.00025917016961194545
+  ],
+  "rigged": false,
+  "elapsed_seconds": 117.17,
+  "limitations": "Neural back/occluded region; visible-side projection bakes original highlights; approximate roughness mask, not a fully segmented garment."
+}
