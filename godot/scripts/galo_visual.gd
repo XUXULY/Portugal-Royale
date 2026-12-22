@@ -177,7 +177,8 @@ func pose(state: String, t: float) -> void:
 	var breath := sin(expression_clock*2.7)
 	body.rotation = Vector3(0.3 * b - 0.55 * f, 0, stride * 0.045)
 	body.scale = Vector3(1.0+0.009*breath,1.0+0.014*breath,1.0+0.008*breath)
-	head.position = Vector3(0, 0.15+0.006*breath, -0.19 - (sin(w * 2.0) * 0.025 if walk else 0.0))
+	head.scale = Vector3.ONE*1.075
+	head.position = Vector3(0, 0.138+0.006*breath, -0.19 - (sin(w * 2.0) * 0.025 if walk else 0.0))
 	head.rotation = Vector3(0.3 * b - 0.75 * f + (0.035*sin(w*2.0) if walk else 0.025*breath), -sin(w) * 0.22 if idle else 0.0, -0.026*sin(w))
 	tail.rotation = Vector3(-0.09*b+0.16*f+0.025*sin(w*2.0+0.4), 0.04*sin(w), sin(w) * 0.09)
 	# Live facial animation, breathing and secondary motion. Eye rotation is
@@ -194,7 +195,7 @@ func pose(state: String, t: float) -> void:
 	for i in range(2):
 		var direction := -1.0 if i==0 else 1.0
 		eyes[i].rotation = Vector3(-0.06*breath+0.10*f, gaze+direction*(0.12+0.08*f),0)
-		lids[i].rotation.x = -0.035 - 1.47*blink - 0.10*f
+		lids[i].rotation.x = 0.23 - 1.73*blink - 0.10*f
 		brows[i].rotation.z = direction*(0.013*b+0.018*f-0.008*breath)
 		wings[i].rotation = Vector3(0.03*sin(w+direction*0.5), 0.02*stride*direction, direction*(0.017*breath+0.055*absf(stride)+0.12*f))
 		ribbon_ends[i].rotation = Vector3(0.13*sin(w*2.0+direction*0.7)+0.24*f,0.06*sin(w),direction*(0.06*sin(w+0.2)+0.06*f))

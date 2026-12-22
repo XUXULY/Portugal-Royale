@@ -173,12 +173,11 @@ bpy.data.objects.remove(bill_obj,do_unlink=True)
 # All rings extend into the black skull and share its transform.
 # Front/back are tapered into the scalp. Rounded irregular lobes retain
 # the identity of the card, with a continuous broad, fleshy root.
-comb_ctl=[(-.045,.012,.012),(-.032,.065,.037),(-.012,.108,.053),
- (.008,.124,.060),(.025,.100,.052),
- (.045,.168,.063),(.067,.200,.069),(.088,.151,.056),
- (.107,.192,.066),(.129,.177,.063),(.146,.119,.052),
- (.164,.153,.056),(.183,.114,.048),(.204,.067,.033),
- (.221,.021,.015),(.228,.002,.006)]
+comb_ctl=[(-.047,.007,.012),(-.035,.068,.035),(-.020,.113,.053),(-.009,.135,.060),
+ (.007,.102,.049),(.023,.163,.061),(.035,.187,.066),(.051,.139,.055),
+ (.070,.220,.071),(.084,.235,.073),(.101,.162,.059),
+ (.119,.196,.067),(.135,.175,.064),(.148,.121,.052),
+ (.165,.157,.056),(.182,.129,.050),(.202,.068,.031),(.221,.021,.015),(.228,.002,.006)]
 def interp_rows(ctrl,sub=6):
     out=[]
     for i in range(len(ctrl)-1):
@@ -203,7 +202,7 @@ for y,height,thick in rows:
         root=scalp(x,y)-.023
         tip=scalp(0,y)+height
         z=root+(tip-root)*t
-        y_curve=y-.026*t*t*min(1.0,height/.10)
+        y_curve=y-(.045-.020*(y-.08)/.16)*t*t*min(1.0,height/.10)
         vv.append((x,y_curve,z))
     # Independent generator check: the ring's bottom must be inside
     # the skull and its visible apex above it except at the tapered tips.
@@ -301,7 +300,7 @@ for tag,side in [('left',-1),('right',1)]:
             co,n,idx,d=skull_skin.ray_cast(world_origin,Rz@Vector((0,-1,0)),.45)
             skin_y=(inv@(co-center)).y if co is not None else -0.02
             base_y=min(skin_y,sphere_y)-.010
-            top_y=max(skin_y,sphere_y)+.003+.015*shape
+            top_y=max(base_y+.005,sqrt(max(.0,(R+.014)**2-x*x-zz*zz))+.012*shape)
             y=(base_y+top_y)/2+(top_y-base_y)/2*cos(a)
             vv.append((x,y,zz))
     for j in range(M):
@@ -510,7 +509,7 @@ for side in (-1,1):
 # Balance feather fan height to match the original card proportions.
 for mesh,g in parts:
     if g=='tail':
-        for v in mesh.vertices:v.co.y*=.94;v.co.z*=.91
+        for v in mesh.vertices:v.co.y*=.90;v.co.z*=.91
         mesh.update()
 
 # Strong rooster legs with natural taper and broad three-toed feet.

@@ -22,7 +22,8 @@ func _ready() -> void:
 	camera.position = Vector3(4.0,2.4,6.2)
 	camera.look_at(Vector3(0,1.18,0))
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = 3.45
+	camera.size = 3.55
+	camera.h_offset = -0.54
 	camera.current = true
 	_build_ui()
 

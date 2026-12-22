@@ -36,7 +36,8 @@ func _capture() -> void:
 		lab.galo.pose(p[2],p[3])
 		lab.camera.position = Vector3(4.0,2.4,6.2)
 		lab.camera.look_at(Vector3(0,1.18,0))
-		lab.camera.size = 3.45
+		lab.camera.size = 3.55
+		lab.camera.h_offset = -0.54
 		if p.size()>5:
 			# Inspect the actual in-game materials and geometry from a close camera.
 			var focus: Vector3
@@ -51,7 +52,8 @@ func _capture() -> void:
 					focus = lab.galo.head.to_global(Vector3(0,0.39,-0.095))
 			lab.camera.position = focus + Vector3(4.0,1.3,6.2)
 			lab.camera.look_at(focus)
-			lab.camera.size = 1.30 if str(p[5])!="body" else 1.60
+			lab.camera.size = 1.44 if str(p[5])!="body" else 1.72
+			lab.camera.h_offset = -0.22
 		await process_frame
 		await RenderingServer.frame_post_draw
 		var shot := root.get_texture().get_image()
