@@ -1,0 +1,11 @@
+/Library/
+/Temp/
+/Obj/
+/Logs/
+/UserSettings/
+/Build/
+/Builds/
+/Assets/DockBit/Generated/
+/Assets/DockBit/Generated.meta
+*.csproj
+*.sln
