@@ -1,0 +1,27 @@
+{
+  "file": "Besteiro.glb",
+  "bytes": 5816968,
+  "triangles": 178104,
+  "mesh_nodes": 62,
+  "materials": 23,
+  "embedded_images": 5,
+  "clips": {
+    "Walk": {
+      "duration": 0.883,
+      "left_swing_m": 0.095,
+      "right_swing_m": 0.095,
+      "cycle_closes": true
+    },
+    "Run": {
+      "duration": 0.567,
+      "left_swing_m": 0.146,
+      "right_swing_m": 0.146,
+      "cycle_closes": true
+    },
+    "Attack": {
+      "duration": 1.3,
+      "max_grip_drift_m": 0.00013,
+      "legs_stationary": true
+    }
+  }
+}
