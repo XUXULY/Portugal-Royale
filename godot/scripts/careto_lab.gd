@@ -23,7 +23,7 @@ func _ready() -> void:
 	col.add_child(RoyalStyle.label("Careto de Podence",22,RoyalStyle.PALE))
 	col.add_child(RoyalStyle.label("MODELO 3D • GODOT 4.8",13,RoyalStyle.GOLD))
 	col.add_child(RoyalStyle.label("Animação",14))
-	col.add_child(RoyalStyle.button("Correr",func():state="walk";attack_time=10.0))
+	col.add_child(RoyalStyle.button("Caminhar",func():state="walk";attack_time=10.0))
 	col.add_child(RoyalStyle.button("Repouso",func():state="idle";attack_time=10.0))
 	col.add_child(RoyalStyle.button("Ataque com pau",func():state="attack";attack_time=0.0))
 	col.add_child(RoyalStyle.label("Equipa",14))

@@ -8,11 +8,19 @@ Aprovadas as formas do conceito e as cores por equipa, com a máscara a acompanh
 - Valores preservados da versão Web: 3 Caretos por carta, custo 3, 255 pontos de vida por unidade, 80 de dano, intervalo 1 s, 2,3 casas/s, alcance .4.
 - O laboratório de Godot 4.8 é independente da arena atual; a integração definitiva da carta e o teste de desempenho mobile ficam para depois de aprovação visual. Godot gera LODs no processo de importação; a malha de referência tem alta resolução.
 
+## Revisão de marcha
+
+Cadeias de cinemática inversa de dois segmentos, com joelhos para a frente e tornozelos independentes. O ciclo alterna as pernas com um desfasamento de meio ciclo e 60% de apoio em cada pé. A altura do tornozelo é calculada a partir dos vértices reais da sola; calcanhar e ponta rolam sem atravessar o chão. A passada acompanha os 2,3 m/s de deslocação do modelo à velocidade normal; os pés planos ficam fixos em coordenadas globais durante o apoio em linha reta. Não se trata ainda de IK adaptativa a terreno irregular.
+
+`verify_careto_gait.gd` testa quatro orientações, dois ciclos inteiros por orientação, contacto, deslize da bota plana, altura da perna em balanço, flexão do joelho e apoios em repouso/ataque.
+
 ## Abrir e testar
 
 ```sh
 godot --path godot res://scenes/careto-lab.tscn
 godot --headless --path godot --script res://tests/capture_careto.gd -- --verify-only
+godot --headless --path godot --script res://tests/verify_careto_gait.gd
+godot --path godot --script res://tests/capture_careto_gait.gd -- /caminho/dos/fotogramas
 godot --path godot --script res://tests/capture_careto.gd -- /caminho/das/capturas
 ```
 

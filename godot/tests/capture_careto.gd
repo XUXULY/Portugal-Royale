@@ -75,7 +75,7 @@ func _run() -> void:
 		for i in 36: careto.advance_physics(1.0/60.0)
 		if v[3]=="walk":
 			for frame in 32:
-				careto.pose("walk",float(v[4])-(31-frame)*TAU/(0.53*60.0));careto.advance_physics(1.0/60.0)
+				careto.pose("walk",float(v[4])-(31-frame)*TAU/(CaretoVisual.WALK_PERIOD*60.0));careto.advance_physics(1.0/60.0)
 		elif v[3]=="attack":
 			for frame in range(1,16):
 				careto.pose("attack",float(frame)/60.0);careto.advance_physics(1.0/60.0)
