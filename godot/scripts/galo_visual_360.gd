@@ -1,6 +1,7 @@
 class_name GaloVisual360
 extends Node3D
 ## Runtime rig: every pose is evaluated continuously, no sprites or angular steps.
+const ClothPhysics = preload("res://scripts/galo_cloth_physics.gd")
 const MODEL = preload("res://assets/galo-360/galo-360.gltf")
 const BLUE = Color("#155bbc")
 const RED = Color("#bb1934")
@@ -18,6 +19,7 @@ var right_leg: Node3D
 var ribbon: MeshInstance3D
 var ribbon_ends: Array[Node3D] = []
 var ribbon_meshes: Array[MeshInstance3D] = []
+var cloth_physics: ClothPhysics
 var wings: Array[Node3D] = []
 var feet: Array[Node3D] = []
 var toes: Array[Node3D] = []
@@ -73,6 +75,11 @@ func _ready() -> void:
 	_apply_porcelain()
 	set_team(team)
 	pose("idle", 0.0)
+	cloth_physics = ClothPhysics.new(model,ribbon_meshes)
+
+func _physics_process(delta: float) -> void:
+	if cloth_physics != null:
+		cloth_physics.advance(delta)
 
 # Fine, repeatable ceramic crazing is actual texture detail on the 3D surfaces.
 # Object-space triplanar projection retains it through animation and avoids
@@ -191,11 +198,8 @@ func pose(state: String, t: float) -> void:
 		_set_morph(lid_meshes[i],"HalfBlink",1.0-absf(closure*2.0-1.0))
 		_set_morph(lid_meshes[i],"Blink",maxf(0.0,closure*2.0-1.0))
 		wings[i].rotation = Vector3(0.03*sin(w+direction*0.5), 0.02*stride*direction, direction*(0.017*breath+0.055*absf(stride)+0.12*f))
-		# The roots remain tied to the band. The free ends bend with a
-		# collision-checked shape deformation instead of swinging rigidly.
+		# The cloth ends are now constrained to the knot by the physics solver.
 		ribbon_ends[i].rotation = Vector3.ZERO
-		var flutter := clampf(0.18 + (0.28 if walk else 0.09) * (0.5+0.5*sin(w*2.0+direction*0.7)) + 0.42*f,0.0,1.0)
-		_set_morph(ribbon_meshes[i],"Flutter",flutter)
 	for i in range(2):
 		var leg: Node3D = left_leg if i == 0 else right_leg
 		var signum := 1.0 if i == 0 else -1.0

@@ -5,6 +5,9 @@ on:
     paths:
       - 'godot/assets/galo-360/**'
       - 'godot/scripts/galo_visual_360.gd'
+      - 'godot/scripts/galo_cloth_*.gd'
+      - 'godot/assets/galo-cloth-fields.res'
+      - 'godot/tests/verify_galo_cloth.gd'
       - 'godot/tests/capture_galo_360.gd'
       - '.github/workflows/galo-360-capture.yml'
 permissions:
@@ -31,6 +34,7 @@ jobs:
         run: |
           "$GODOT" --headless --path godot --editor --import --quit
           "$GODOT" --headless --path godot --script res://tests/capture_galo_360.gd -- --verify-only
+          "$GODOT" --headless --path godot --script res://tests/verify_galo_cloth.gd
       - name: Real Godot graphical viewport (eight directions and poses)
         run: |
           xvfb-run -a -s '-screen 0 1280x800x24' "$GODOT" --path godot --rendering-method gl_compatibility --audio-driver Dummy --script res://tests/capture_galo_360.gd -- "$RUNNER_TEMP/galo-360-captures"

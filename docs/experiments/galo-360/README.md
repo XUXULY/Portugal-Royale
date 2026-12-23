@@ -25,3 +25,19 @@ python tools/export-galo-360-gltf.py /tmp/galo360/galo-360.glb godot/assets/galo
 ```
 
 A geometria tem 249641 triângulos, mais do que uma eventual edição otimizada para o jogo. O visual é uma aproximação esculpida das vistas, não uma correspondência pixel-a-pixel; a folha conceptual não consiste em câmaras calibradas (há pequenas diferenças entre poses e perspetivas). Ainda requer revisão artística e otimização antes de integração em combate.
+
+## Física em tempo real do lenço (modelo V3 aprovado)
+
+A geometria original, materiais, texturas, poses e cores da V3 não foram alterados. Em Godot, o nó e a volta apertada ao pescoço são a parte presa do lenço; as duas pontas seguem uma malha física de 45 partículas cada (90 no total), que deforma a malha visual original por skinning. Foram desativados os morph targets de flutter **apenas nas pontas do lenço** durante a execução.
+
+- Solver XPBD com gravidade de 9,8, inércia, amortecimento, restrições de alongamento, cisalhamento e flexão, subpassos adaptativos para movimentos rápidos e contacto entre partículas das pontas.
+- Campos de distância derivados das malhas cerâmicas reais do corpo, da cabeça/pescoço e das barbelas. Colisões são resolvidas em coordenadas globais com atrito e margem para a espessura visual.
+- O teste `godot --headless --path godot --script res://tests/verify_galo_cloth.gd` simula 200 passos de repouso, deslocação, rotação, marcha, bicada, paragem e um teletransporte. Verifica raízes presas, deslocamento real dos vértices, limites de penetração e alongamento. As capturas usam o próprio solver, não um morph de flutter.
+- É uma aproximação de tecido para jogos, com autocontacto por partículas (não uma simulação contínua de todas as faces). Não foi ainda medida numa arena com numerosos galos ou validada em dispositivos móveis. As pontas podem mudar de pose naturalmente sob a gravidade; o desenho e o tecido de base são os aprovados.
+
+O colisor é reproduzível sem regenerar o personagem:
+
+```sh
+blender -b -t 4 --python tools/bake-galo-cloth-fields.py -- /tmp/galo-cloth-fields.json
+godot --headless --path godot --script res://tests/bake_galo_cloth_fields.gd -- /tmp/galo-cloth-fields.json
+```

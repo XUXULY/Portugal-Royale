@@ -19,6 +19,7 @@ func _capture() -> void:
 	RoyalStyle.cylinder(stage,1.72,1.72,0.06,Vector3(0,-0.025,0),Color("#485860"))
 	var galo := GaloVisual360.new()
 	stage.add_child(galo)
+	galo.set_physics_process(false)
 	await process_frame
 	assert(galo.porcelain_surfaces > 10)
 	assert(galo.ribbon_meshes.size() == 3)
@@ -27,7 +28,8 @@ func _capture() -> void:
 	assert(galo.eye_materials.size() == 2)
 	for i in range(2):
 		assert(galo.lid_meshes[i].get_blend_shape_count() == 2)
-		assert(galo.ribbon_meshes[i].get_blend_shape_count() == 1)
+		assert(galo.ribbon_meshes[i].get_blend_shape_count() == 0)
+		assert(galo.ribbon_meshes[i].skin.get_bind_count() > 0)
 	var triangles := 0
 	for m in galo.model.find_children("*","MeshInstance3D",true,false):
 		for surface in m.mesh.get_surface_count():
@@ -57,9 +59,15 @@ func _capture() -> void:
 	galo.pose("idle",0.0)
 	for mesh in galo.lid_meshes:
 		assert(mesh.get_blend_shape_value(1) > 0.95, "Blink shape did not deform")
+	galo.cloth_physics.reset()
+	for frame in 30:
+		galo.cloth_physics.advance(1.0/60.0)
 	for i in range(2):
-		assert(galo.ribbon_meshes[i].get_blend_shape_value(0) > 0.0, "Textile did not flutter")
-	print("GALO 360 VERIFIED: ",triangles," triangles; ", galo.porcelain_surfaces," porcelain material surfaces; legs have five morphs each; idle, walk, attack, blink morphs, textile flutter, red and blue scarf.")
+		assert(galo.cloth_physics.flaps[i].max_pin_error()<0.00002)
+		var flap = galo.cloth_physics.flaps[i]
+		var tip: int=flap.COUNT-1
+		assert(flap.skeleton.get_bone_pose_position(tip).distance_to(flap.rest[tip])>0.001,"Textile did not respond to gravity")
+	print("GALO 360 VERIFIED: ",triangles," triangles; ", galo.porcelain_surfaces," porcelain material surfaces; legs have five morphs each; idle, walk, attack, blink morphs, physical textile, red and blue scarf.")
 	if verify_only:
 		quit(0)
 		return
@@ -86,7 +94,24 @@ func _capture() -> void:
 		cam.look_at(Vector3(0,1.22,0.10))
 		galo.set_team(int(v[2]))
 		galo.expression_clock=float(v[5])
-		galo.pose(str(v[3]),float(v[4]))
+		# Each capture starts with settled cloth, then runs the actual pose
+		# sequence before reading the real Godot viewport.
+		galo.pose("idle",0.0)
+		galo.cloth_physics.reset()
+		for frame in 40:
+			galo.cloth_physics.advance(1.0/60.0)
+		if str(v[3])=="attack":
+			var duration := float(v[4])
+			var frames := ceili(duration*60.0)
+			for frame in range(1,frames+1):
+				galo.pose("attack",minf(frame/60.0,duration))
+				galo.cloth_physics.advance(1.0/60.0)
+		elif str(v[3])=="walk":
+			for frame in 40:
+				galo.pose("walk",float(v[4])-(39-frame)*TAU/(0.57*60.0))
+				galo.cloth_physics.advance(1.0/60.0)
+		else:
+			galo.pose(str(v[3]),float(v[4]))
 		label.text="Galo de Barcelos • Modelo 360°\nGodot 4.8 • %s • vista %d°" % [v[0],v[1]]
 		await process_frame
 		await RenderingServer.frame_post_draw
