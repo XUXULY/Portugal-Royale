@@ -23,6 +23,7 @@ func _ready() -> void:
 	col.add_child(RoyalStyle.label("Careto de Podence",22,RoyalStyle.PALE))
 	col.add_child(RoyalStyle.label("MODELO 3D • GODOT 4.8",13,RoyalStyle.GOLD))
 	col.add_child(RoyalStyle.label("Animação",14))
+	col.add_child(RoyalStyle.button("Correr (velocidade do jogo)",func():state="run";attack_time=10.0))
 	col.add_child(RoyalStyle.button("Caminhar",func():state="walk";attack_time=10.0))
 	col.add_child(RoyalStyle.button("Repouso",func():state="idle";attack_time=10.0))
 	col.add_child(RoyalStyle.button("Ataque com pau",func():state="attack";attack_time=0.0))
@@ -54,4 +55,4 @@ func _process(delta:float) -> void:
 		attack_time+=delta
 		if attack_time>=CaretoVisual.ATTACK_DURATION:
 			state="idle"
-	careto.animate(delta,state=="walk",attack_time)
+	careto.animate(delta,state=="walk" or state=="run",attack_time,CaretoVisual.WALK_SPEED/CaretoVisual.UNIT_SPEED if state=="walk" else 1.0)

@@ -55,7 +55,7 @@ func _run() -> void:
 			assert((p.angle as Vector2).length()<=float(p.limit)+0.001)
 			max_bell=maxf(max_bell,(p.angle as Vector2).length())
 	assert(max_bend>0.001 and max_bell>0.01,"No inertial response")
-	print("CARETO VERIFIED: ",triangles," triangles, ",careto.flexible.size()," independently driven flexible batches, ",careto.pendulums.size()," pendulums; peaks ",max_bend," / ",max_bell,"; blue/red mask; walk, attack, idle")
+	print("CARETO VERIFIED: ",triangles," triangles, ",careto.flexible.size()," independently driven flexible batches, ",careto.pendulums.size()," pendulums; peaks ",max_bend," / ",max_bell,"; blue/red mask; walk/run, attack, idle")
 	if verify_only:
 		quit()
 		return
@@ -69,13 +69,13 @@ func _run() -> void:
 	var views:Array=[]
 	for team in [0,1]:
 		for angle in [0,45,90,135,180,225,270,315]: views.append(["%s-%03d"%["azul" if team==0 else "vermelho",angle],angle,team,"idle",0.0])
-	views.append_array([["marcha",45,0,"walk",PI/2],["ataque",45,1,"attack",CaretoVisual.ATTACK_CONTACT],["repouso-vermelho",45,1,"idle",0.0]])
+	views.append_array([["corrida",45,0,"run",PI*.90],["ataque",45,1,"attack",CaretoVisual.ATTACK_CONTACT],["repouso-vermelho",45,1,"idle",0.0]])
 	for v in views:
 		careto.set_team(int(v[2]));careto.pose("idle",0.0);careto.reset_physics()
 		for i in 36: careto.advance_physics(1.0/60.0)
-		if v[3]=="walk":
+		if v[3]=="run":
 			for frame in 32:
-				careto.pose("walk",float(v[4])-(31-frame)*TAU/(CaretoVisual.WALK_PERIOD*60.0));careto.advance_physics(1.0/60.0)
+				careto.pose("run",float(v[4])-(31-frame)*TAU/(CaretoVisual.RUN_PERIOD*60.0));careto.advance_physics(1.0/60.0)
 		elif v[3]=="attack":
 			for frame in range(1,ceili(float(v[4])*60.0)+1):
 				careto.pose("attack",minf(float(frame)/60.0,float(v[4])));careto.advance_physics(1.0/60.0)
@@ -93,7 +93,7 @@ func _run() -> void:
 			var unit:=CaretoVisual.new();unit.team=team;group.add_child(unit)
 			unit.position=Vector3((i-1)*1.25,0,-1.30 if team==1 else 1.30)
 			unit.rotation.y=PI if team==1 else 0.0
-			unit.pose("walk",i*2.0);unit.reset_physics()
+			unit.pose("run",i*2.0);unit.reset_physics()
 	cam.size=6.9;cam.position=Vector3(0,8.5,7.1);cam.look_at(Vector3(0,.7,0))
 	label.text="Teste de leitura à distância — três Caretos por equipa"
 	await process_frame;await RenderingServer.frame_post_draw

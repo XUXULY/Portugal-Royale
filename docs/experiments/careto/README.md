@@ -8,11 +8,15 @@ Aprovadas as formas do conceito e as cores por equipa, com a máscara a acompanh
 - Valores preservados da versão Web: 3 Caretos por carta, custo 3, 255 pontos de vida por unidade, 80 de dano, intervalo 1 s, 2,3 casas/s, alcance .4.
 - O laboratório de Godot 4.8 é independente da arena atual; a integração definitiva da carta e o teste de desempenho mobile ficam para depois de aprovação visual. Godot gera LODs no processo de importação; a malha de referência tem alta resolução.
 
-## Revisão de marcha
+## Revisão de locomoção: corrida e caminhada
 
-Cadeias de cinemática inversa de dois segmentos, com joelhos para a frente e tornozelos independentes. O ciclo alterna as pernas com um desfasamento de meio ciclo e 60% de apoio em cada pé. A altura do tornozelo é calculada a partir dos vértices reais da sola; calcanhar e ponta rolam sem atravessar o chão. A passada acompanha os 2,3 m/s de deslocação do modelo à velocidade normal; os pés planos ficam fixos em coordenadas globais durante o apoio em linha reta. Não se trata ainda de IK adaptativa a terreno irregular.
+A versão Web original (`index.html`) define `careto.spd = 2.3` casas/s, descreve os Caretos como muito rápidos, avança a fase das pernas por distância × 5,5 e usa `passo(..., 1, .8)` e `salta(..., .26)`. Portanto, o movimento normal é **corrida**, com uma passada completa a cada 0,497 s. Preservámos a velocidade e a cadência originais, substituindo a oscilação rígida por uma trajetória humanizada.
 
-`verify_careto_gait.gd` testa quatro orientações, dois ciclos inteiros por orientação, contacto, deslize da bota plana, altura da perna em balanço, flexão do joelho e apoios em repouso/ataque.
+- Corrida: apoio de 42% do ciclo de cada perna, alternância esquerda/direita, breve fase de voo, elevação do calcanhar, extensão antes do contacto, impulso na ponta, inclinação do tronco e subida/descida da bacia.
+- Caminhada opcional: 1,15 casas/s, 0,88 s por ciclo, apoio de 62% (duplo apoio, sem voo), movimento do calcanhar e ponta, deslocação lateral suave do peso.
+- Ambos: cinemática inversa de dois segmentos com as dimensões reais do modelo; solas em contacto, pés planos fixos durante o apoio em linha reta, bacia e ombros em contrarrotação, cabeça estabilizada, braço livre em oposição à perna e mão do pau articulada separadamente. A corrida é o modo predefinido de `animate` e do teste de velocidade original.
+- `verify_careto_gait.gd` valida os dois perfis em quatro orientações, com dois ciclos por orientação, contacto, deslize da bota plana, voo/duplo apoio, joelhos, braço, punho e altura da bacia. A colisão e as transições na arena ainda requerem integração; não há IK de terreno irregular.
+- `capture_careto_gait.gd` grava a corrida à velocidade original ou a caminhada com o argumento `--walk`. O workflow publica os GIFs de corrida normal e em câmara lenta e da marcha, mantendo a captura completa de ataque e 360° como opção manual.
 
 ## Revisão de ataque
 
@@ -28,7 +32,8 @@ godot --headless --path godot --script res://tests/capture_careto.gd -- --verify
 godot --headless --path godot --script res://tests/verify_careto_gait.gd
 godot --headless --path godot --script res://tests/verify_careto_attack.gd
 godot --path godot --script res://tests/capture_careto_attack.gd -- /caminho/dos/fotogramas-ataque
-godot --path godot --script res://tests/capture_careto_gait.gd -- /caminho/dos/fotogramas
+godot --path godot --script res://tests/capture_careto_gait.gd -- /caminho/dos/fotogramas-corrida
+godot --path godot --script res://tests/capture_careto_gait.gd -- /caminho/dos/fotogramas-marcha --walk
 godot --path godot --script res://tests/capture_careto.gd -- /caminho/das/capturas
 ```
 

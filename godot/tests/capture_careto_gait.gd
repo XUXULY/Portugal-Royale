@@ -10,6 +10,13 @@ func _run() -> void:
 		return
 	var args:=OS.get_cmdline_user_args()
 	var folder:=args[0] if not args.is_empty() else "user://careto-gait"
+	var running:=not ("--walk" in args)
+	var speed:=CaretoVisual.UNIT_SPEED if running else CaretoVisual.WALK_SPEED
+	var period:=CaretoVisual.RUN_PERIOD if running else CaretoVisual.WALK_PERIOD
+	var clip:="run" if running else "walk"
+	var duration:=period*2.0 if running else period
+	var frame_count:=ceili(duration*24.0)
+	var start_z:=speed*duration*.5
 	DirAccess.make_dir_recursive_absolute(folder)
 	var stage:=Node3D.new();root.add_child(stage)
 	RoyalStyle.environment(stage,Color("#344955"))
@@ -20,25 +27,26 @@ func _run() -> void:
 	var camera:=Camera3D.new();stage.add_child(camera)
 	camera.projection=Camera3D.PROJECTION_ORTHOGONAL
 	camera.size=2.7
-	camera.position=Vector3(6,1.74,-2.16)
+	camera.position=Vector3(6,1.62,-2.6)
 	camera.look_at(Vector3(0,.98,0))
 	camera.current=true
 	var canvas:=CanvasLayer.new();stage.add_child(canvas)
-	var label:=RoyalStyle.label("Careto de Podence • Godot 4.8\nTeste de marcha — vista lateral",22,Color.WHITE)
+	var label:=RoyalStyle.label("Careto de Podence • Godot 4.8\n"+("Corrida — velocidade original 2,3 casas/s" if running else "Caminhada — velocidade 1,15 casas/s"),22,Color.WHITE)
 	label.position=Vector2(24,22);canvas.add_child(label)
 	await process_frame
 	# Pre-roll the physics before filming so the fringe is already moving.
-	for i in range(-30,0):
-		var t:=float(i)/60.0
-		careto.position.z=1.15-CaretoVisual.UNIT_SPEED*t
-		careto.pose("walk",TAU*t/CaretoVisual.WALK_PERIOD)
-		careto.advance_physics(1.0/60)
-	# 2 full cycles; render 24 fps and export a slowed preview at 12 fps.
-	for frame in 24:
-		var t:=float(frame)/24.0
-		careto.position.z=1.15-CaretoVisual.UNIT_SPEED*t
-		careto.pose("walk",TAU*t/CaretoVisual.WALK_PERIOD)
-		careto.advance_physics(1.0/24)
+	for i in range(-24,-1):
+		var t:=float(i)/48.0
+		careto.position.z=start_z-speed*t
+		careto.pose(clip,TAU*t/period)
+		careto.advance_physics(1.0/48)
+	# Run: two cycles. Walk: one cycle. Actual sample rate = 24 fps.
+	for frame in frame_count:
+		for sub in [1,0]:
+			var t:=float(frame)/24.0-float(sub)/48.0
+			careto.position.z=start_z-speed*t
+			careto.pose(clip,TAU*t/period)
+			careto.advance_physics(1.0/48)
 		await process_frame
 		await RenderingServer.frame_post_draw
 		var shot:=root.get_texture().get_image()

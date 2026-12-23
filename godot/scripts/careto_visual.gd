@@ -23,14 +23,22 @@ const UNIT_SPEED := 2.3
 const UNIT_REACH := 0.4
 const CARD_COST := 3
 const CARD_QUANTITY := 3
-# One full left/right cycle. The stance speed matches UNIT_SPEED at scale 0.94.
+# The original Web game advances gait phase by distance * 5.5.
+# Preserve the original gameplay speed and cadence for the running profile.
 const MODEL_SCALE := 0.94
-const WALK_PERIOD := 0.50
+const ORIGINAL_GAIT_RATE := 5.5
+const RUN_PERIOD := TAU/(UNIT_SPEED*ORIGINAL_GAIT_RATE)
+const RUN_STANCE := 0.42
+const RUN_HALF_STEP := UNIT_SPEED*RUN_PERIOD*RUN_STANCE/(2.0*MODEL_SCALE)
+const RUN_LIFT := 0.255
+# Optional natural walking profile, for inspection and slower movement.
+const WALK_SPEED := 1.15
+const WALK_PERIOD := 0.88
+const STANCE_FRACTION := 0.62
+const HALF_STEP := WALK_SPEED*WALK_PERIOD*STANCE_FRACTION/(2.0*MODEL_SCALE)
+const FOOT_LIFT := 0.105
 const ATTACK_DURATION := 0.80
 const ATTACK_CONTACT := 0.36
-const STANCE_FRACTION := 0.60
-const HALF_STEP := UNIT_SPEED * WALK_PERIOD * STANCE_FRACTION / (2.0 * MODEL_SCALE)
-const FOOT_LIFT := 0.145
 var foot_rest: Dictionary = {}
 var sole_points: Dictionary = {}
 var team := 0
@@ -145,10 +153,15 @@ func face_direction(v:Vector3,delta:float,snap:bool=false) -> void:
 	rotation.y=target if snap else lerp_angle(rotation.y,target,minf(delta*15.0,1.0))
 
 func animate(delta:float,moving:bool,attack_time:float=10.0,walk_speed:float=1.0) -> void:
-	if moving: phase=fposmod(phase+delta*TAU/WALK_PERIOD*maxf(0.0,walk_speed),TAU)
+	var speed:=UNIT_SPEED*maxf(0.0,walk_speed)
+	var running:=speed>WALK_SPEED*1.35
+	if moving:
+		var cycle:=RUN_PERIOD if running else WALK_PERIOD
+		var nominal:=UNIT_SPEED if running else WALK_SPEED
+		phase=fposmod(phase+delta*TAU/cycle*speed/nominal,TAU)
 	idle_phase=fposmod(idle_phase+delta*TAU/2.0,TAU)
 	if attack_time<ATTACK_DURATION: pose("attack",attack_time)
-	elif moving: pose("walk",phase)
+	elif moving and speed>0.001: pose("run" if running else "walk",phase)
 	else: pose("idle",idle_phase)
 	advance_physics(delta)
 
@@ -161,35 +174,68 @@ func pose(state:String,t:float) -> void:
 	if state=="attack":
 		_attack_pose(t)
 		return
-	var walk:=state=="walk"
-	var idle:=state=="idle"
-	var w:=t if walk else 0.0
-	var stride:=cos(w) if walk else 0.0
-	# Lower the pelvis enough for both leg chains to reach their contacts;
-	# rise over mid-stance, sink gently at each transfer of weight.
-	var bounce:float=-0.142+0.032*pow(sin(w),2) if walk else -0.026+0.006*sin(t)*sin(t) if idle else -0.032
 	var rig:=_joint("Rig")
 	rig.rotation=Vector3.ZERO
-	rig.position=(rest["Rig"] as Transform3D).origin+Vector3(0.024*sin(w) if walk else 0.0,bounce,0)
-	_joint("Pelvis").rotation=Vector3(0,0.045*stride,0.025*stride)
-	_joint("Torso").rotation=Vector3(0,0.10*stride,0.04*stride)
-	_joint("Torso").scale=Vector3(1,1.0+0.009*sin(t*2.0) if idle else 1.0,1)
-	_joint("Head").rotation=Vector3(0,0.12*sin(t*.5) if idle else -0.07*stride,-0.05*stride)
+	if state=="run" or state=="walk":
+		_locomotion_pose(t,state=="run")
+		return
+	var idle:=state=="idle"
+	var bounce:float=-0.026+0.006*sin(t)*sin(t) if idle else -0.032
+	rig.position=(rest["Rig"] as Transform3D).origin+Vector3(0,bounce,0)
+	_joint("Pelvis").rotation=Vector3.ZERO
+	_joint("Torso").rotation=Vector3.ZERO
+	_joint("Torso").scale=Vector3(1,1.0+0.009*sin(t*2.0) if idle else 1.0,1.0)
+	_joint("Head").rotation=Vector3(0,0.12*sin(t*.5) if idle else 0.0,0)
 	for side in ["Right","Left"]:
-		var leg_phase:=fposmod(w/TAU+(0.5 if side=="Left" else 0.0),1.0)
-		var sample:=_walk_foot(leg_phase) if walk else Vector3.ZERO
-		_solve_leg(side,sample.x,sample.y,sample.z)
-	_joint("RightShoulder").rotation=Vector3(-0.20*stride,0,0)
-	_joint("RightElbow").rotation=Vector3(0.10*stride,0,0.06*sin(w))
-	_joint("RightHand").rotation=Vector3(0.06*stride,0,0)
-	_joint("LeftShoulder").rotation=Vector3(0.43*stride,0,0.07*sin(w))
-	_joint("LeftElbow").rotation=Vector3(-0.20*absf(stride),0,0)
-	_joint("LeftHand").rotation=Vector3.ZERO
+		_solve_leg(side,0,0,0)
+		_joint(side+"Shoulder").rotation=Vector3.ZERO
+		_joint(side+"Elbow").rotation=Vector3.ZERO
+		_joint(side+"Hand").rotation=Vector3.ZERO
 	if state=="defeat":
 		rig.rotation=Vector3(0,0,minf(t*3.0,PI*0.5))
 		rig.position.y=0.19
 	else:
 		rig.rotation=Vector3.ZERO
+
+# Continuous forward locomotion; hip and chest counterrotate, the head
+# stabilises, and the arms oppose the legs. The right palm holds the staff.
+func _locomotion_pose(w:float,running:bool) -> void:
+	var p:=fposmod(w/TAU,1.0)
+	var stride:=cos(w)
+	var q:=fposmod(p*2.0,1.0)
+	var stance:=RUN_STANCE if running else STANCE_FRACTION
+	var weight:=cos(w-TAU*stance*.48)
+	# Lowest body point occurs after landing; extension precedes the
+	# running flight phase. Walking instead rises over the planted leg.
+	var bounce:float
+	if running:
+		bounce=-.063-.045*cos(TAU*(q-.24))
+	else:
+		bounce=-.098+.029*pow(sin(w),2)
+	var rig:=_joint("Rig")
+	rig.position=(rest["Rig"] as Transform3D).origin+Vector3(weight*(.022 if running else .03),bounce,-.018 if running else 0.0)
+	var twist:float=stride*(.12 if running else .085)
+	var roll:float=weight*(.035 if running else .043)
+	var lean:float=-.095 if running else -.025
+	_joint("Pelvis").rotation=Vector3(lean*.36,twist,roll)
+	var chest:=Vector3(lean*(1.15 if running else .65)+.016*sin(w*2.0),-twist*1.9,-roll*1.45)
+	_joint("Torso").rotation=chest
+	_joint("Torso").scale=Vector3.ONE
+	_joint("Head").rotation=Vector3(-lean*.90-.012*sin(w*2.0),-(twist+chest.y)*.80,-(roll+chest.z)*.85)
+	for side in ["Right","Left"]:
+		var leg_phase:=fposmod(p+(0.5 if side=="Left" else 0.0),1.0)
+		var sample:=_run_foot(leg_phase) if running else _walk_foot(leg_phase)
+		_solve_leg(side,sample.x,sample.y,sample.z,.81 if running else .88)
+	# Contralateral arm swing. The free elbow folds naturally during running;
+	# the prop arm has a shorter pump and stabilises the carried pole.
+	var arm_swing:float=(.67 if running else .43)*stride
+	_joint("LeftShoulder").rotation=Vector3(arm_swing-(.12 if running else .03),-.035*stride,.04*sin(w))
+	_joint("LeftElbow").rotation=Vector3((.83 if running else .23)+(.19 if running else .12)*stride,0,0)
+	_joint("LeftHand").rotation=Vector3(-.12-.07*stride,0,0)
+	var wrist_local:=Vector3(.48,.205+(.048 if running else .022)*sin(w-.25),-.19+(.145 if running else .085)*stride)
+	var staff_up:=Vector3(.06,.98,-.10+.12*stride).normalized()
+	var torso:=_joint("Torso")
+	_solve_staff_arm(model.to_local(torso.to_global(wrist_local)),staff_up)
 
 # Original hand-keyed cartoon attack, following full-body animation principles:
 # readable anticipation, leading hips/chest, a continuous prop arc, follow-through
@@ -289,19 +335,38 @@ func _solve_staff_arm(wrist:Vector3,staff_up:Vector3) -> void:
 	var palm:=Basis(palm_x,staff_up,palm_x.cross(staff_up)).orthonormalized()
 	hand.basis=elbow_basis.inverse()*palm
 
-# Returns ankle displacement (forward/back), ground clearance and X roll.
-# A 60% stance with opposite phases has two brief double-support intervals;
-# there is never a frame with both feet airborne.
+# Each profile returns ankle Z, true clearance of the sole, and foot pitch.
+# Contact travel exactly matches speed, so a flat sole stays at one world point.
+# Walking has double support; running has short, alternating aerial intervals.
 func _walk_foot(p:float) -> Vector3:
 	if p<STANCE_FRACTION:
 		var u:=p/STANCE_FRACTION
-		var heel:=0.15*(1.0-smoothstep(0.0,0.16,u))
-		var toe:=-0.23*smoothstep(0.78,1.0,u)
+		var heel:=.18*(1.0-smoothstep(0.0,.16,u))
+		var toe:=-.30*smoothstep(.72,1.0,u)
 		return Vector3(lerpf(-HALF_STEP,HALF_STEP,u),0.0,heel+toe)
-	var u:=(p-STANCE_FRACTION)/(1.0-STANCE_FRACTION)
-	var lift:=FOOT_LIFT*pow(sin(PI*u),2)
-	var roll:=lerpf(-0.23,0.15,smoothstep(0.0,1.0,u))
-	return Vector3(lerpf(HALF_STEP,-HALF_STEP,smoothstep(0.0,1.0,u)),lift,roll)
+	var u:float=(p-STANCE_FRACTION)/(1.0-STANCE_FRACTION)
+	var matching_tangent:=2.0*HALF_STEP*(1.0-STANCE_FRACTION)/STANCE_FRACTION
+	var z:float=lerpf(HALF_STEP,-HALF_STEP,smoothstep(0.0,1.0,u))+matching_tangent/TAU*sin(TAU*u)
+	var lift:=FOOT_LIFT*pow(sin(PI*u),1.6)
+	var roll:=lerpf(-.30,.18,smoothstep(.10,.92,u))
+	return Vector3(z,lift,roll)
+
+func _run_foot(p:float) -> Vector3:
+	if p<RUN_STANCE:
+		var u:=p/RUN_STANCE
+		# Soft midfoot landing then rolling onto the toe at push-off.
+		var heel:=.08*(1.0-smoothstep(0.0,.18,u))
+		var toe:=-.54*smoothstep(.66,1.0,u)
+		return Vector3(lerpf(-RUN_HALF_STEP,RUN_HALF_STEP,u),0.0,heel+toe)
+	var u:float=(p-RUN_STANCE)/(1.0-RUN_STANCE)
+	# The heel first folds up behind; the knee and foot travel forwards,
+	# and the leg extends again before contact. Match the stance derivative
+	# at the ends (backward foot velocity relative to the body at landing).
+	var matching_tangent:=2.0*RUN_HALF_STEP*(1.0-RUN_STANCE)/RUN_STANCE
+	var z:float=lerpf(RUN_HALF_STEP,-RUN_HALF_STEP,smoothstep(0.0,1.0,u))+matching_tangent/TAU*sin(TAU*u)
+	var lift:=RUN_LIFT*pow(sin(PI*u),1.45)*(1.0+.22*sin(TAU*u))
+	var roll:=lerpf(-.54,.08,smoothstep(.28,.92,u))-.24*sin(PI*clampf(u/.45,0.0,1.0))
+	return Vector3(z,lift,roll)
 
 func _sole_clearance(side:String,roll:Basis) -> float:
 	var lowest:=INF
@@ -312,7 +377,7 @@ func _sole_clearance(side:String,roll:Basis) -> float:
 # Analytic two-link IK. Segment lengths and sole contact heights are obtained
 # from the imported model, not approximated by a fixed leg swing angle.
 # All targets use model coordinates; turning the character preserves the pose.
-func _solve_leg(side:String,step_z:float,lift:float,tilt:float) -> void:
+func _solve_leg(side:String,step_z:float,lift:float,tilt:float,width:float=1.0) -> void:
 	var hip:=_joint(side+"Hip")
 	var knee:=_joint(side+"Knee")
 	var foot:=_joint(side+"Foot")
@@ -320,6 +385,7 @@ func _solve_leg(side:String,step_z:float,lift:float,tilt:float) -> void:
 	var shin:Vector3=(rest[side+"Foot"] as Transform3D).origin
 	var ankle:Vector3=foot_rest[side]
 	var roll:=Basis(Vector3.RIGHT,tilt)
+	ankle.x*=width
 	ankle.z+=step_z
 	ankle.y=_sole_clearance(side,roll)+lift
 	var h:=model.to_local(hip.global_position)
