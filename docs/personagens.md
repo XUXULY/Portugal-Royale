@@ -7,7 +7,7 @@ Direção visual proposta: personagens 3D cartoon estilizados, com volumes expre
 | Unidade | ID | Estado |
 |---|---|---|
 | Galo de Barcelos | galo | Revisão 10 Godot (resto do personagem aprovado; patas refeitas e a aguardar aprovação visual) |
-| Caretos | careto | Por recriar |
+| Caretos | careto | Conceito e cores aprovados; primeiro modelo 3D em laboratório |
 | Besteiros | besteiro | Por recriar |
 | Andorinhas | andorinha | Por recriar |
 | Gaiteiro | gaiteiro | Por recriar |

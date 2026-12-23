@@ -1,0 +1,43 @@
+name: Godot - Careto verification and real captures
+on:
+  push:
+    branches: [experiment/careto]
+    paths:
+      - 'godot/assets/careto/**'
+      - 'godot/scripts/careto*'
+      - 'godot/tests/capture_careto.gd'
+      - '.github/workflows/careto-capture.yml'
+permissions:
+  contents: read
+jobs:
+  verify-and-capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      LIBGL_ALWAYS_SOFTWARE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Godot 4.8 and graphical display
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb xauth libgl1-mesa-dri
+          curl -L --fail --retry 2 -o "$RUNNER_TEMP/godot.zip" "https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          chmod +x "$RUNNER_TEMP/godot/Godot_v4.8-stable_linux.x86_64"
+          echo "GODOT=$RUNNER_TEMP/godot/Godot_v4.8-stable_linux.x86_64" >> "$GITHUB_ENV"
+      - name: Import and verify actual 3D model
+        run: |
+          "$GODOT" --headless --path godot --editor --import --quit
+          "$GODOT" --headless --path godot --script res://tests/capture_careto.gd -- --verify-only
+          "$GODOT" --headless --path godot --quit-after 10 res://scenes/careto-lab.tscn
+      - name: Real Godot graphical viewport (both teams, eight angles, movement, formation)
+        run: |
+          xvfb-run -a -s '-screen 0 1280x800x24' "$GODOT" --path godot --rendering-method gl_compatibility --audio-driver Dummy --script res://tests/capture_careto.gd -- "$RUNNER_TEMP/careto-captures"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Careto-Godot-captures
+          path: ${{ runner.temp }}/careto-captures/
+          if-no-files-found: error
+          retention-days: 7
