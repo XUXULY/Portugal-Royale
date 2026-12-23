@@ -57,7 +57,7 @@ func _run() -> void:
 	careto.position=Vector3.ZERO
 	for state in ["idle","attack"]:
 		for i in 121:
-			careto.pose(state,i*0.52/120.0)
+			careto.pose(state,i*CaretoVisual.ATTACK_DURATION/120.0)
 			for side in ["Right","Left"]:
 				max_contact_error=maxf(max_contact_error,absf(_minimum_sole_height(careto,side)))
 	print("GAIT: contact error=%.6f, per-sample slide=%.6f, swing clearance=%.6f, min height=%.6f, support samples=%d" % [max_contact_error,max_slide,max_lift,minimum_height,support_samples])

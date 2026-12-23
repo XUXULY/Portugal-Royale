@@ -26,6 +26,8 @@ const CARD_QUANTITY := 3
 # One full left/right cycle. The stance speed matches UNIT_SPEED at scale 0.94.
 const MODEL_SCALE := 0.94
 const WALK_PERIOD := 0.50
+const ATTACK_DURATION := 0.80
+const ATTACK_CONTACT := 0.36
 const STANCE_FRACTION := 0.60
 const HALF_STEP := UNIT_SPEED * WALK_PERIOD * STANCE_FRACTION / (2.0 * MODEL_SCALE)
 const FOOT_LIFT := 0.145
@@ -145,7 +147,7 @@ func face_direction(v:Vector3,delta:float,snap:bool=false) -> void:
 func animate(delta:float,moving:bool,attack_time:float=10.0,walk_speed:float=1.0) -> void:
 	if moving: phase=fposmod(phase+delta*TAU/WALK_PERIOD*maxf(0.0,walk_speed),TAU)
 	idle_phase=fposmod(idle_phase+delta*TAU/2.0,TAU)
-	if attack_time<0.52: pose("attack",attack_time)
+	if attack_time<ATTACK_DURATION: pose("attack",attack_time)
 	elif moving: pose("walk",phase)
 	else: pose("idle",idle_phase)
 	advance_physics(delta)
@@ -156,44 +158,136 @@ func _joint(n:String) -> Node3D:
 func pose(state:String,t:float) -> void:
 	if joints.is_empty(): return
 	clip=state
+	if state=="attack":
+		_attack_pose(t)
+		return
 	var walk:=state=="walk"
 	var idle:=state=="idle"
 	var w:=t if walk else 0.0
-	var b:=0.0
-	var strike:=0.0
-	if state=="attack":
-		if t<0.13: b=smoothstep(0.0,0.13,t)
-		elif t<0.25:
-			var p:=smoothstep(0.13,0.25,t)
-			b=1.0-p
-			strike=p
-		else: strike=1.0-smoothstep(0.30,0.52,t)
 	var stride:=cos(w) if walk else 0.0
 	# Lower the pelvis enough for both leg chains to reach their contacts;
 	# rise over mid-stance, sink gently at each transfer of weight.
-	var bounce:float=-0.142+0.032*pow(sin(w),2) if walk else -0.026+0.006*sin(t)*sin(t) if idle else -0.032-0.045*strike
+	var bounce:float=-0.142+0.032*pow(sin(w),2) if walk else -0.026+0.006*sin(t)*sin(t) if idle else -0.032
 	var rig:=_joint("Rig")
 	rig.rotation=Vector3.ZERO
 	rig.position=(rest["Rig"] as Transform3D).origin+Vector3(0.024*sin(w) if walk else 0.0,bounce,0)
-	_joint("Pelvis").rotation=Vector3(-0.035*strike,0.045*stride,0.025*stride)
-	_joint("Torso").rotation=Vector3(0.12*b-0.18*strike,0.10*stride-0.20*strike,0.04*stride)
+	_joint("Pelvis").rotation=Vector3(0,0.045*stride,0.025*stride)
+	_joint("Torso").rotation=Vector3(0,0.10*stride,0.04*stride)
 	_joint("Torso").scale=Vector3(1,1.0+0.009*sin(t*2.0) if idle else 1.0,1)
-	_joint("Head").rotation=Vector3(-0.08*b+0.10*strike,0.12*sin(t*.5) if idle else -0.07*stride,-0.05*stride)
+	_joint("Head").rotation=Vector3(0,0.12*sin(t*.5) if idle else -0.07*stride,-0.05*stride)
 	for side in ["Right","Left"]:
 		var leg_phase:=fposmod(w/TAU+(0.5 if side=="Left" else 0.0),1.0)
 		var sample:=_walk_foot(leg_phase) if walk else Vector3.ZERO
 		_solve_leg(side,sample.x,sample.y,sample.z)
-	_joint("RightShoulder").rotation=Vector3(-0.20*stride+0.83*b-1.10*strike,0.13*b-0.35*strike,-0.20*b+0.27*strike)
-	_joint("RightElbow").rotation=Vector3(0.10*stride+0.50*b-0.50*strike,0,0.06*sin(w))
-	_joint("RightHand").rotation=Vector3(0.06*stride-0.23*strike,0,0)
-	_joint("LeftShoulder").rotation=Vector3(0.43*stride-0.21*b+0.10*strike,0,0.07*sin(w))
-	_joint("LeftElbow").rotation=Vector3(-0.20*absf(stride)-0.25*strike,0,0)
+	_joint("RightShoulder").rotation=Vector3(-0.20*stride,0,0)
+	_joint("RightElbow").rotation=Vector3(0.10*stride,0,0.06*sin(w))
+	_joint("RightHand").rotation=Vector3(0.06*stride,0,0)
+	_joint("LeftShoulder").rotation=Vector3(0.43*stride,0,0.07*sin(w))
+	_joint("LeftElbow").rotation=Vector3(-0.20*absf(stride),0,0)
 	_joint("LeftHand").rotation=Vector3.ZERO
 	if state=="defeat":
 		rig.rotation=Vector3(0,0,minf(t*3.0,PI*0.5))
 		rig.position.y=0.19
 	else:
 		rig.rotation=Vector3.ZERO
+
+# Original hand-keyed cartoon attack, following full-body animation principles:
+# readable anticipation, leading hips/chest, a continuous prop arc, follow-through
+# and a relaxed reset. Values are rig coordinates, not combat instructions.
+# Each row: time, pelvis offset, pelvis rotation, torso rotation, wrist target
+# in chest space, staff up direction in model space, free arm rotation.
+const ATTACK_KEYS := [
+	[0.00, Vector3(0,-.026,0), Vector3.ZERO, Vector3.ZERO, Vector3(.47,.19,-.19), Vector3.UP, Vector3.ZERO],
+	[0.10, Vector3(.033,-.048,.025), Vector3(-.025,-.13,-.02), Vector3(-.055,-.22,-.045), Vector3(.49,.29,-.06), Vector3(.10,.99,.08), Vector3(.15,0,-.10)],
+	[0.22, Vector3(.060,-.064,.040), Vector3(-.035,-.23,-.04), Vector3(-.12,-.36,-.09), Vector3(.53,.43,.045), Vector3(.30,.79,.53), Vector3(.38,.09,-.18)],
+	[0.29, Vector3(.012,-.048,-.018), Vector3(.02,-.04,.015), Vector3(-.02,-.15,-.02), Vector3(.51,.43,-.11), Vector3(.18,.93,-.33), Vector3(.20,.05,-.10)],
+	[0.36, Vector3(-.045,-.065,-.075), Vector3(.045,.18,.045), Vector3(.12,.29,.07), Vector3(.48,.20,-.27), Vector3(-.34,.13,-.93), Vector3(-.34,-.14,.20)],
+	[0.44, Vector3(-.060,-.091,-.077), Vector3(.055,.25,.04), Vector3(.17,.43,.08), Vector3(.48,.12,-.28), Vector3(-.46,-.50,-.73), Vector3(-.42,-.19,.25)],
+	[0.54, Vector3(-.034,-.063,-.042), Vector3(.02,.13,.025), Vector3(.07,.23,.04), Vector3(.49,.13,-.25), Vector3(-.24,-.22,-.94), Vector3(-.22,-.07,.14)],
+	[0.68, Vector3(-.010,-.043,-.01), Vector3(.01,.04,.01), Vector3(.025,.055,.01), Vector3(.49,.19,-.23), Vector3(.08,.81,-.58), Vector3(-.06,0,.05)],
+	[ATTACK_DURATION, Vector3(0,-.026,0), Vector3.ZERO, Vector3.ZERO, Vector3(.47,.19,-.19), Vector3.UP, Vector3.ZERO],
+]
+
+# Time-aware cubic interpolation: the motion travels through the intermediate
+# keys instead of braking to zero at each pose. Endpoint tangents are zero.
+func _attack_channel(t:float,channel:int) -> Vector3:
+	var x:=clampf(t,0.0,ATTACK_DURATION)
+	var j:=0
+	while j<ATTACK_KEYS.size()-2 and x>float(ATTACK_KEYS[j+1][0]):
+		j+=1
+	var a: Array=ATTACK_KEYS[j]
+	var b: Array=ATTACK_KEYS[j+1]
+	var span:float=float(b[0])-float(a[0])
+	var q:float=(x-float(a[0]))/span
+	var p0:Vector3=a[channel]
+	var p1:Vector3=b[channel]
+	var m0:=Vector3.ZERO
+	var m1:=Vector3.ZERO
+	if j>0:
+		var prev:Array=ATTACK_KEYS[j-1]
+		m0=(p1-(prev[channel] as Vector3))/(float(b[0])-float(prev[0]))*span
+	if j+2<ATTACK_KEYS.size():
+		var next:Array=ATTACK_KEYS[j+2]
+		m1=((next[channel] as Vector3)-p0)/(float(next[0])-float(a[0]))*span
+	return p0*(2*q*q*q-3*q*q+1)+m0*(q*q*q-2*q*q+q)+p1*(-2*q*q*q+3*q*q)+m1*(q*q*q-q*q)
+
+func _attack_pose(t:float) -> void:
+	var rig:=_joint("Rig")
+	rig.rotation=Vector3.ZERO
+	rig.position=(rest["Rig"] as Transform3D).origin+_attack_channel(t,1)
+	var pelvis_rot:=_attack_channel(t,2)
+	var chest_rot:=_attack_channel(t,3)
+	_joint("Pelvis").rotation=pelvis_rot
+	_joint("Torso").rotation=chest_rot
+	_joint("Torso").scale=Vector3.ONE
+	# Mask remains broadly facing the opponent while the shoulders turn.
+	_joint("Head").rotation=Vector3(-chest_rot.x*.45,-(pelvis_rot.y+chest_rot.y)*.67,-chest_rot.z*.5)
+	for side in ["Right","Left"]:
+		_solve_leg(side,0,0,0)
+	var free:=_attack_channel(t,6)
+	_joint("LeftShoulder").rotation=free
+	_joint("LeftElbow").rotation=Vector3(-absf(free.x)*.50,0,0)
+	_joint("LeftHand").rotation=Vector3.ZERO
+	# Preserve the exact idle grip at both ends of the clip.
+	if t<=0.0 or t>=ATTACK_DURATION:
+		for n in ["RightShoulder","RightElbow","RightHand"]:
+			_joint(n).rotation=Vector3.ZERO
+		return
+	var torso:=_joint("Torso")
+	var wrist:=model.to_local(torso.to_global(_attack_channel(t,4)))
+	_solve_staff_arm(wrist,_attack_channel(t,5).normalized())
+
+# Solve the actual arm lengths and independently orient the prop-bearing palm.
+# The elbow follows an outward/downward pole; no joint translations or stretch.
+func _solve_staff_arm(wrist:Vector3,staff_up:Vector3) -> void:
+	var shoulder:=_joint("RightShoulder")
+	var elbow:=_joint("RightElbow")
+	var hand:=_joint("RightHand")
+	var humerus:Vector3=(rest["RightElbow"] as Transform3D).origin
+	var forearm:Vector3=(rest["RightHand"] as Transform3D).origin
+	var root_point:=model.to_local(shoulder.global_position)
+	var direction:Vector3=(wrist-root_point).normalized()
+	var a:=humerus.length()
+	var b:=forearm.length()
+	var d:=clampf(wrist.distance_to(root_point),absf(a-b)+.0001,a+b-.0001)
+	var along:float=(a*a+d*d-b*b)/(2*d)
+	var height:=sqrt(maxf(0,a*a-along*along))
+	var torso:=_joint("Torso")
+	var torso_basis:Basis=(model.global_basis.inverse()*torso.global_basis).orthonormalized()
+	# At idle the pole is taken from the imported rest elbow, then carried by the chest.
+	var arm_axis:Vector3=(humerus+forearm).normalized()
+	var local_pole:Vector3=(humerus-arm_axis*humerus.dot(arm_axis)).normalized()
+	var pole:=torso_basis*local_pole
+	pole=(pole-direction*pole.dot(direction)).normalized()
+	var k:=root_point+direction*along+pole*height
+	var target:=root_point+direction*d
+	shoulder.quaternion=Quaternion(humerus.normalized(),(torso_basis.inverse()*(k-root_point)).normalized())
+	var upper_basis:Basis=(model.global_basis.inverse()*shoulder.global_basis).orthonormalized()
+	elbow.quaternion=Quaternion(forearm.normalized(),(upper_basis.inverse()*(target-k)).normalized())
+	var elbow_basis:Basis=(model.global_basis.inverse()*elbow.global_basis).orthonormalized()
+	var palm_x:Vector3=(Vector3.RIGHT-staff_up*staff_up.dot(Vector3.RIGHT)).normalized()
+	var palm:=Basis(palm_x,staff_up,palm_x.cross(staff_up)).orthonormalized()
+	hand.basis=elbow_basis.inverse()*palm
 
 # Returns ankle displacement (forward/back), ground clearance and X roll.
 # A 60% stance with opposite phases has two brief double-support intervals;

@@ -52,6 +52,6 @@ func _process(delta:float) -> void:
 	time+=delta
 	if state=="attack":
 		attack_time+=delta
-		if attack_time>=.52:
+		if attack_time>=CaretoVisual.ATTACK_DURATION:
 			state="idle"
 	careto.animate(delta,state=="walk",attack_time)

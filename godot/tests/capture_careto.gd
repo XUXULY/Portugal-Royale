@@ -43,11 +43,11 @@ func _run() -> void:
 	careto.set_team(1)
 	assert((careto.mask_meshes[0].material_override as StandardMaterial3D).albedo_color==CaretoVisual.TEAM_MASK[1])
 	var max_bend:=0.0;var max_bell:=0.0
-	for frame in 125:
+	for frame in 150:
 		var t:=float(frame)/60.0
 		careto.position=Vector3(sin(t*3)*0.20,0,-t*.5)
 		careto.rotation.y=sin(t*3.0)*.4
-		careto.animate(1.0/60,frame<80,(frame-80)/60.0 if frame>=80 and frame<112 else 10.0)
+		careto.animate(1.0/60,frame<80,(frame-80)/60.0 if frame>=80 and frame<128 else 10.0)
 		for f in careto.flexible:
 			assert((f.bend as Vector3).is_finite())
 			max_bend=maxf(max_bend,(f.bend as Vector3).length())
@@ -69,7 +69,7 @@ func _run() -> void:
 	var views:Array=[]
 	for team in [0,1]:
 		for angle in [0,45,90,135,180,225,270,315]: views.append(["%s-%03d"%["azul" if team==0 else "vermelho",angle],angle,team,"idle",0.0])
-	views.append_array([["marcha",45,0,"walk",PI/2],["ataque",45,1,"attack",0.25],["repouso-vermelho",45,1,"idle",0.0]])
+	views.append_array([["marcha",45,0,"walk",PI/2],["ataque",45,1,"attack",CaretoVisual.ATTACK_CONTACT],["repouso-vermelho",45,1,"idle",0.0]])
 	for v in views:
 		careto.set_team(int(v[2]));careto.pose("idle",0.0);careto.reset_physics()
 		for i in 36: careto.advance_physics(1.0/60.0)
@@ -77,8 +77,8 @@ func _run() -> void:
 			for frame in 32:
 				careto.pose("walk",float(v[4])-(31-frame)*TAU/(CaretoVisual.WALK_PERIOD*60.0));careto.advance_physics(1.0/60.0)
 		elif v[3]=="attack":
-			for frame in range(1,16):
-				careto.pose("attack",float(frame)/60.0);careto.advance_physics(1.0/60.0)
+			for frame in range(1,ceili(float(v[4])*60.0)+1):
+				careto.pose("attack",minf(float(frame)/60.0,float(v[4])));careto.advance_physics(1.0/60.0)
 		var a:=deg_to_rad(float(v[1]));cam.position=Vector3(6*sin(a),1.75,-6*cos(a));cam.look_at(Vector3(0,1.01,0))
 		label.text="Careto de Podence • Godot 4.8\n%s • %d°"%[v[0],v[1]]
 		await process_frame;await RenderingServer.frame_post_draw

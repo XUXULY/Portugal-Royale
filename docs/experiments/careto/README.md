@@ -14,12 +14,20 @@ Cadeias de cinemática inversa de dois segmentos, com joelhos para a frente e to
 
 `verify_careto_gait.gd` testa quatro orientações, dois ciclos inteiros por orientação, contacto, deslize da bota plana, altura da perna em balanço, flexão do joelho e apoios em repouso/ataque.
 
+## Revisão de ataque
+
+Animação original de 0,80 s (intervalo de ataque de 1 s preservado), com contacto visual assinalado em 0,36 s. Nove poses interpoladas com tangentes temporais, movimento conjunto da bacia e tronco, mão direita com IK de dois segmentos e orientação independente da palma, reação do braço livre e retorno contínuo à postura base. As duas solas mantêm contacto no chão. A ponta do pau descreve um arco contínuo, sem atravessar os volumes de proteção do tronco e cabeça. O teste de colisão usa volumes de proteção aproximados, não colisão física fio a fio.
+
+`verify_careto_attack.gd` testa as duas equipas e quatro orientações, com 193 amostras por combinação, contacto das botas, comprimento constante do braço, continuidade da mão, trajetória do pau e distância dos volumes de proteção do corpo. `capture_careto_attack.gd` grava diretamente o viewport Godot a 21 poses.
+
 ## Abrir e testar
 
 ```sh
 godot --path godot res://scenes/careto-lab.tscn
 godot --headless --path godot --script res://tests/capture_careto.gd -- --verify-only
 godot --headless --path godot --script res://tests/verify_careto_gait.gd
+godot --headless --path godot --script res://tests/verify_careto_attack.gd
+godot --path godot --script res://tests/capture_careto_attack.gd -- /caminho/dos/fotogramas-ataque
 godot --path godot --script res://tests/capture_careto_gait.gd -- /caminho/dos/fotogramas
 godot --path godot --script res://tests/capture_careto.gd -- /caminho/das/capturas
 ```

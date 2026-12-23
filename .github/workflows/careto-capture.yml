@@ -6,7 +6,7 @@ on:
       - 'godot/assets/careto/**'
       - 'godot/scripts/careto*'
       - 'godot/tests/capture_careto*.gd'
-      - 'godot/tests/verify_careto_gait.gd'
+      - 'godot/tests/verify_careto*.gd'
       - '.github/workflows/careto-capture.yml'
 permissions:
   contents: read
@@ -33,7 +33,25 @@ jobs:
           "$GODOT" --headless --path godot --editor --import --quit
           "$GODOT" --headless --path godot --script res://tests/capture_careto.gd -- --verify-only
           "$GODOT" --headless --path godot --script res://tests/verify_careto_gait.gd
+          "$GODOT" --headless --path godot --script res://tests/verify_careto_attack.gd
           "$GODOT" --headless --path godot --quit-after 10 res://scenes/careto-lab.tscn
+      - name: Real Godot full-body attack animation
+        run: |
+          xvfb-run -a -s '-screen 0 1280x800x24' "$GODOT" --path godot --resolution 960x600 --rendering-method gl_compatibility --audio-driver Dummy --script res://tests/capture_careto_attack.gd -- "$RUNNER_TEMP/careto-attack"
+          ffmpeg -y -framerate 10 -i "$RUNNER_TEMP/careto-attack/frame-%03d.png" -vf "split[a][b];[a]palettegen[p];[b][p]paletteuse" -loop 0 "$RUNNER_TEMP/careto-attack/Careto-Ataque.gif"
+          cp "$RUNNER_TEMP/careto-attack/frame-005.png" "$RUNNER_TEMP/careto-attack/Careto-Preparacao.png"
+          cp "$RUNNER_TEMP/careto-attack/frame-009.png" "$RUNNER_TEMP/careto-attack/Careto-Golpe.png"
+          cp "$RUNNER_TEMP/careto-attack/frame-011.png" "$RUNNER_TEMP/careto-attack/Careto-Final-Golpe.png"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Careto-Attack
+          path: |
+            ${{ runner.temp }}/careto-attack/Careto-Ataque.gif
+            ${{ runner.temp }}/careto-attack/Careto-Preparacao.png
+            ${{ runner.temp }}/careto-attack/Careto-Golpe.png
+            ${{ runner.temp }}/careto-attack/Careto-Final-Golpe.png
+          if-no-files-found: error
+          retention-days: 7
       - name: Real Godot walking animation, fixed camera
         run: |
           xvfb-run -a -s '-screen 0 1280x800x24' "$GODOT" --path godot --rendering-method gl_compatibility --audio-driver Dummy --script res://tests/capture_careto_gait.gd -- "$RUNNER_TEMP/careto-gait"
